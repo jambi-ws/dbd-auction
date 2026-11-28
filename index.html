@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>데바데 라이벌스2 경매</title>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+  body { margin: 0; min-height: 100vh; background: #140c2a url(assets/bg.jpg) center/cover fixed; font-family: 'Noto Sans KR', sans-serif; color: #23212a; display: flex; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box; }
+  .box { background: #efecff; max-width: 560px; width: 100%; padding: 28px; line-height: 1.7; }
+  img { width: 300px; max-width: 100%; display: block; margin: -10px auto 10px; }
+  h1 { font-size: 22px; margin: 0 0 6px; }
+  a.btn { display: block; text-align: center; background: #7a45f0; color: #fff; padding: 14px; font-weight: 900; font-size: 18px; text-decoration: none; margin: 18px 0 8px; }
+  .note { font-size: 14px; color: #5d5875; }
+  .mode { display: inline-block; font-size: 13px; font-weight: 700; background: #ffdc7c; padding: 2px 8px; }
+</style>
+</head>
+<body>
+<div class="box">
+  <img src="assets/logo.png" alt="데바데 라이벌스2">
+  <h1>팀 경매 시스템</h1>
+  <span class="mode" id="mode"></span>
+  <a class="btn" href="admin.html" id="go">관리자 화면 열기</a>
+  <p class="note">방송 화면(OBS)과 팀장 입찰 링크는 관리자 화면의 <b>공유 링크</b>에서 복사할 수 있어요.</p>
+</div>
+<script src="config.js"></script>
+<script>
+  document.getElementById('mode').textContent = window.FIREBASE_CONFIG ? '실전 모드 · 실시간 서버 연결' : '체험 모드 · 이 브라우저 안에서만 연동';
+  if (!window.FIREBASE_CONFIG) document.getElementById('go').textContent = '체험 시작하기 (관리자 화면)';
+</script>
+</body>
+</html>

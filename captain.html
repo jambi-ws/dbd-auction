@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>팀장 입찰</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root { --bg: #140c2a; --card: #efecff; --dark: #23212a; --tag: #ffdc7c; --red: #ff2828; --accent: #7a45f0; --team: #7a45f0; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg) url(assets/bg.jpg) center/cover fixed; color: var(--dark); font-family: 'Noto Sans KR', sans-serif; min-height: 100vh; }
+  .wrap { max-width: 560px; margin: 0 auto; padding: 16px; }
+  .num { font-family: 'Black Han Sans', sans-serif; font-weight: 400; }
+  .card { background: var(--card); margin-bottom: 12px; }
+  .head { background: var(--dark); color: #fff; display: flex; justify-content: space-between; align-items: center; padding: 10px 16px; }
+  .head .t { font-weight: 900; font-size: 18px; }
+  .head .p { color: var(--tag); font-size: 26px; }
+  .roster { display: flex; gap: 10px; padding: 14px 16px 12px; }
+  .rs { flex: 1; text-align: center; font-size: 13px; font-weight: 700; min-width: 0; }
+  .rs .box { aspect-ratio: 1; background: var(--dark); position: relative; overflow: hidden; color: #fff; display: flex; align-items: center; justify-content: center; font-family: 'Black Han Sans'; font-size: 26px; }
+  .rs .box img { width: 100%; height: 100%; object-fit: cover; position: absolute; inset: 0; }
+  .rs .tag { background: var(--tag); font-family: 'Black Han Sans'; font-size: 14px; margin-bottom: -2px; position: relative; z-index: 1; }
+  .rs .n { margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .player { display: flex; gap: 14px; padding: 14px 16px; align-items: center; }
+  .player .ph { width: 96px; height: 96px; flex: none; background: var(--dark); overflow: hidden; color: #fff; display: flex; align-items: center; justify-content: center; font-family: 'Black Han Sans'; font-size: 40px; }
+  .player .ph img { width: 100%; height: 100%; object-fit: cover; }
+  .player .nm { font-size: 26px; font-weight: 900; line-height: 1.2; }
+  .player .st { font-size: 15px; color: #5d5875; margin-top: 4px; }
+  .status { display: grid; grid-template-columns: 1fr 1fr; }
+  .status > div { padding: 12px 16px; }
+  .status .lbl { font-size: 13px; font-weight: 700; color: #5d5875; }
+  .status .v { font-size: 30px; line-height: 1.2; }
+  .status .timer { background: var(--red); color: #fff; }
+  .status .timer .lbl { color: #ffe0e0; }
+  .status .timer.urgent { animation: pulse .5s ease infinite alternate; }
+  .bid { padding: 16px; }
+  .quick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 10px; }
+  .quick button { padding: 12px 0; font-size: 17px; font-weight: 900; border: 2px solid var(--dark); background: #fff; color: var(--dark); cursor: pointer; font-family: inherit; }
+  .quick button:active { transform: scale(.96); }
+  .row { display: flex; gap: 8px; }
+  input[type=number] { flex: 1; min-width: 0; font-size: 28px; padding: 10px 12px; border: 2px solid var(--dark); font-family: 'Black Han Sans'; background: #fff; color: var(--dark); }
+  .go { flex: none; padding: 0 26px; font-size: 22px; font-weight: 900; color: #fff; background: var(--accent); border: 0; cursor: pointer; font-family: inherit; }
+  .go:disabled { background: #9e99b5; cursor: not-allowed; }
+  .go:not(:disabled):active { transform: scale(.97); }
+  .hint { font-size: 14px; color: #5d5875; margin-top: 8px; min-height: 20px; }
+  .msg { font-size: 16px; font-weight: 700; margin-top: 8px; min-height: 24px; }
+  .msg.err { color: #c4001d; } .msg.ok { color: #138a3a; }
+  .log { padding: 10px 16px; max-height: 190px; overflow: auto; }
+  .log .l { font-size: 15px; font-weight: 700; line-height: 1.6; }
+  .log .empty { color: #8a84a3; font-size: 14px; }
+  .others { display: grid; grid-template-columns: repeat(4, 1fr); text-align: center; padding: 10px 6px; }
+  .others div { font-size: 13px; font-weight: 700; padding: 0 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .others .v { font-size: 20px; }
+  .me-high { background: #d9ffe5 !important; }
+  .banner { color: #fff; text-align: center; padding: 6px; font-size: 13px; }
+  .error-page { background: var(--card); padding: 24px; font-size: 17px; line-height: 1.6; }
+  @keyframes pulse { from { filter: brightness(1); } to { filter: brightness(1.3); } }
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><div class="error-page">불러오는 중…</div></div>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+(function () {
+  var A = App, esc = A.esc;
+  var team = A.params.team, code = A.params.code;
+  var data = null, live = null, sending = false, built = false;
+  var app = document.getElementById('app');
+
+  function fail(msg) { app.innerHTML = '<div class="error-page">' + msg + '</div>'; }
+  if (!A.ROOM || A.TEAM_IDS.indexOf(team) < 0) { fail('링크가 올바르지 않습니다.<br>관리자에게 받은 <b>팀장 전용 링크</b>로 다시 들어와 주세요.'); return; }
+
+  function pic(src, name) { return src ? '<img src="' + esc(src) + '" alt="">' : esc((name || '?').slice(0, 1)); }
+
+  function build() {
+    built = true;
+    app.innerHTML =
+      (A.DEMO ? '<div class="banner">체험 모드 · 같은 브라우저의 방송 화면과 연동됩니다</div>' : '') +
+      '<div class="card"><div class="head"><span class="t" id="tn"></span><span class="p num" id="mypts"></span></div><div class="roster" id="roster"></div></div>' +
+      '<div class="card"><div class="player" id="player"></div></div>' +
+      '<div class="card status"><div id="highBox"><div class="lbl">현재 최고 입찰</div><div class="v num" id="high">-</div><div class="lbl" id="highWho">&nbsp;</div></div>' +
+      '<div class="timer" id="timerBox"><div class="lbl">남은 시간</div><div class="v num" id="timer">--.--</div><div class="lbl" id="phase">&nbsp;</div></div></div>' +
+      '<div class="card bid"><div class="quick">' +
+      '<button data-add="5">+5</button><button data-add="10">+10</button><button data-add="50">+50</button><button data-add="100">+100</button></div>' +
+      '<div class="row"><input type="number" id="amt" inputmode="numeric" placeholder="포인트" min="0"><button class="go" id="go">입찰</button></div>' +
+      '<div class="hint" id="hint"></div><div class="msg" id="msg"></div></div>' +
+      '<div class="card"><div class="head"><span class="t">입찰 기록</span></div><div class="log" id="log"></div></div>' +
+      '<div class="card"><div class="head"><span class="t">팀별 남은 포인트</span></div><div class="others" id="others"></div></div>';
+    document.querySelectorAll('[data-add]').forEach(function (b) {
+      b.onclick = function () {
+        var base = live && live.high ? live.high.amount : 0;
+        var cur = Number(document.getElementById('amt').value) || 0;
+        var next = Math.max(cur, base) + Number(b.getAttribute('data-add'));
+        document.getElementById('amt').value = next;
+      };
+    });
+    document.getElementById('go').onclick = send;
+    document.getElementById('amt').addEventListener('keydown', function (e) { if (e.key === 'Enter') send(); });
+  }
+
+  function msg(text, ok) { var m = document.getElementById('msg'); m.textContent = text; m.className = 'msg ' + (ok ? 'ok' : 'err'); }
+
+  function send() {
+    if (sending || !data) return;
+    var v = document.getElementById('amt').value;
+    sending = true; document.getElementById('go').disabled = true;
+    A.Auction.bid(data, team, v).then(function (r) {
+      if (r.ok) { msg(v + 'p 입찰 완료!', true); document.getElementById('amt').value = ''; }
+      else msg(r.err || '입찰에 실패했습니다. 다시 시도해 주세요.');
+    }).catch(function (e) { msg('연결 오류: ' + e.message); })
+      .then(function () { sending = false; render(); });
+  }
+
+  function render() {
+    if (!data || !live) return;
+    var tm = data.teams[team];
+    if (!tm || tm.code !== code) { fail('팀장 링크의 보안 코드가 맞지 않습니다.<br>관리자에게 링크를 다시 받아 주세요.'); built = false; return; }
+    if (!built) build();
+    document.documentElement.style.setProperty('--team', A.TEAM_COLORS[team]);
+    document.getElementById('tn').textContent = 'TEAM ' + tm.name;
+    document.getElementById('mypts').textContent = live.points[team] + 'p';
+    // 내 팀
+    var rh = '<div class="rs"><div class="tag" style="visibility:hidden">-</div><div class="box">' + pic(tm.photo, tm.captain) + '</div><div class="n">' + esc(tm.captain) + '</div></div>';
+    for (var k = 0; k < data.settings.perTeam; k++) {
+      var r = live.rosters[team][k], p = r && data.players[r.id];
+      rh += '<div class="rs"><div class="tag" style="' + (r ? '' : 'visibility:hidden') + '">' + (r ? r.price + 'p' : '-') + '</div><div class="box">' + (r ? pic(p && p.photo, p && p.name) : '') + '</div><div class="n">' + (p ? esc(p.name) : '&nbsp;') + '</div></div>';
+    }
+    document.getElementById('roster').innerHTML = rh;
+    // 현재 선수
+    var cp = live.cur && data.players[live.cur];
+    var stTxt = { idle: '다음 선수를 기다리는 중', open: '경매 진행 중', paused: '일시정지', result: '' }[live.phase] || '';
+    if (live.phase === 'result' && live.last) stTxt = live.last.type === 'sold' ? '낙찰: TEAM ' + (data.teams[live.last.team] || {}).name + ' (' + live.last.price + 'p)' : '유찰되었습니다';
+    document.getElementById('player').innerHTML = cp
+      ? '<div class="ph">' + pic(cp.photo, cp.name) + '</div><div><div class="nm">' + esc(cp.name) + '</div><div class="st">' + esc(stTxt) + '</div></div>'
+      : '<div><div class="nm">경매 준비 중</div><div class="st">관리자가 경매를 시작하면 여기에 선수가 표시됩니다.</div></div>';
+    // 최고 입찰
+    var hb = document.getElementById('highBox');
+    if (live.high) {
+      document.getElementById('high').textContent = live.high.amount + 'p';
+      document.getElementById('highWho').textContent = live.high.team === team ? '내가 최고 입찰자!' : 'TEAM ' + (data.teams[live.high.team] || {}).name;
+      hb.classList.toggle('me-high', live.high.team === team);
+    } else {
+      document.getElementById('high').textContent = '-';
+      document.getElementById('highWho').innerHTML = '&nbsp;';
+      hb.classList.remove('me-high');
+    }
+    // 입찰 가능 여부
+    var full = live.rosters[team].length >= data.settings.perTeam;
+    var can = live.phase === 'open' && !full && !(live.high && live.high.team === team);
+    document.getElementById('go').disabled = !can || sending;
+    var min = live.high ? live.high.amount + data.settings.minStep : data.settings.minBid;
+    var hint = full ? '팀원이 모두 찼습니다. 더 이상 입찰할 수 없어요.'
+      : live.phase !== 'open' ? '경매가 시작되면 입찰할 수 있어요.'
+      : (live.high && live.high.team === team) ? '현재 최고 입찰자입니다. 다른 팀이 더 부르면 다시 입찰할 수 있어요.'
+      : '최소 ' + min + 'p · 최대 ' + live.points[team] + 'p';
+    document.getElementById('hint').textContent = hint;
+    // 로그
+    var lg = live.log.slice().reverse();
+    document.getElementById('log').innerHTML = lg.length ? lg.map(function (e) {
+      return '<div class="l" style="color:' + A.TEAM_COLORS[e.team] + '">' + esc((data.teams[e.team] || {}).name) + ' 팀장 - ' + e.amount + '포인트</div>';
+    }).join('') : '<div class="empty">아직 입찰이 없습니다.</div>';
+    // 다른 팀
+    document.getElementById('others').innerHTML = A.TEAM_IDS.map(function (t) {
+      return '<div style="color:' + A.TEAM_COLORS[t] + '">' + esc(data.teams[t].name) + '<div class="v num">' + live.points[t] + 'p</div></div>';
+    }).join('');
+  }
+
+  function tick() {
+    if (live && data && built) {
+      var el = document.getElementById('timer');
+      var ms = A.remainingMs(live), txt;
+      if (live.phase === 'open') { txt = live.endsAt ? A.fmtTime(ms) : '첫 입찰 대기'; if (live.endsAt && ms <= 0) A.Auction.finalizeIfExpired(data); }
+      else if (live.phase === 'paused') txt = '일시정지';
+      else txt = '--.--';
+      if (el.textContent !== txt) el.textContent = txt;
+      document.getElementById('timerBox').classList.toggle('urgent', live.phase === 'open' && live.endsAt && ms < 5000);
+    }
+    requestAnimationFrame(tick);
+  }
+
+  A.DB.ready.catch(function (e) { fail('서버 연결 실패: ' + esc(e.message || e)); });
+  A.DB.on('data', function (d) {
+    if (!d) { fail('아직 경매방이 만들어지지 않았습니다.'); return; }
+    data = A.normData(d); live = A.normLive(live, data); render();
+  });
+  A.DB.on('live', function (l) { if (!data) { live = l; return; } live = A.normLive(l, data); render(); });
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

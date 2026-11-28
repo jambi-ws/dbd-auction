@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>경매 방송 화면</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --dark: #23212a;
+    --light: #efecff;
+    --tag: #ffdc7c;
+    --red: #ff2828;
+    --text: #23212a;
+  }
+  html, body { margin: 0; padding: 0; background: #0b0716; overflow: hidden; }
+  body.obs { background: transparent; }
+  #stage {
+    position: absolute; left: 0; top: 0; width: 1920px; height: 1080px;
+    transform-origin: 0 0; overflow: hidden;
+    background: #120b26 url(assets/bg.jpg) center/cover no-repeat;
+    font-family: 'Noto Sans KR', sans-serif; color: var(--text);
+  }
+  #bgvideo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .abs { position: absolute; }
+  .num { font-family: 'Black Han Sans', 'Noto Sans KR', sans-serif; font-weight: 400; }
+
+  /* ---------- 팀 (좌측) ---------- */
+  .team { position: absolute; left: 209px; width: 591px; height: 194px; }
+  .team .head {
+    position: absolute; left: 0; top: 0; width: 591px; height: 39px; background: var(--dark);
+    display: flex; align-items: center; justify-content: space-between; padding: 0 18px; box-sizing: border-box;
+    color: #fff;
+  }
+  .team .head .tname { font-size: 22px; font-weight: 900; letter-spacing: .5px; }
+  .team .head .tname small { font-family: 'Black Han Sans'; font-weight: 400; font-size: 20px; margin-right: 8px; opacity: .95; }
+  .team .head .pts { font-size: 26px; color: var(--tag); }
+  .team .head .pts.flash { animation: flash .9s ease; }
+  .team .body { position: absolute; left: 1px; top: 39px; width: 590px; height: 155px; background: var(--light); }
+  .slot { position: absolute; top: 15px; width: 99px; height: 99px; background: var(--dark); }
+  .slot img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .slot .nm {
+    position: absolute; top: 102px; left: -20px; width: 139px; text-align: center;
+    font-size: 17px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .slot .tag {
+    position: absolute; top: -11px; left: 9px; width: 81px; height: 23px; background: var(--tag);
+    font-family: 'Black Han Sans'; font-size: 18px; line-height: 24px; text-align: center; color: var(--dark);
+  }
+  .slot.cap { box-shadow: 0 0 0 3px var(--dark); }
+  .slot.new { animation: pop .7s cubic-bezier(.2, 1.6, .4, 1); }
+  .slot .initial {
+    width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;
+    color: #fff; font-family: 'Black Han Sans'; font-size: 40px;
+  }
+
+  /* ---------- 로고 ---------- */
+  #logo { position: absolute; left: 1080px; top: 85px; width: 450px; height: 240px; }
+
+  /* ---------- 현재 선수 ---------- */
+  #panel { position: absolute; left: 925px; top: 337px; width: 773px; height: 270px; background: var(--light); overflow: hidden; }
+  #photo { position: absolute; left: 35px; top: 25px; width: 221px; height: 221px; background: var(--dark); overflow: hidden; }
+  #photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .killer { position: absolute; top: 25px; width: 80px; height: 80px; background: var(--dark); overflow: hidden; }
+  .killer img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  #k0 { left: 271px; } #k1 { left: 364px; } #k2 { left: 457px; }
+  #mostlabel { position: absolute; left: 552px; top: 30px; font-family: 'Black Han Sans'; font-size: 22px; color: #7a45f0; line-height: 1.1; }
+  #pname { position: absolute; left: 271px; top: 116px; right: 24px; font-size: 38px; font-weight: 900; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #intro { position: absolute; left: 271px; top: 166px; right: 24px; height: 80px; font-size: 20px; font-weight: 500; line-height: 1.35; overflow: hidden; color: #3a3648; white-space: pre-wrap; }
+  #panel.swap > * { animation: fadein .5s ease; }
+  #idleMsg {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    font-family: 'Black Han Sans'; font-size: 44px; color: #7a45f0; background: var(--light);
+  }
+
+  /* 낙찰/유찰 도장 */
+  #stamp {
+    position: absolute; left: 925px; top: 337px; width: 773px; height: 270px; display: none;
+    align-items: center; justify-content: center; flex-direction: column; pointer-events: none;
+    background: rgba(24, 14, 48, .93); color: #fff; text-align: center;
+  }
+  #stamp.show { display: flex; animation: stampin .45s cubic-bezier(.2, 1.5, .4, 1); }
+  #stamp .big { font-family: 'Black Han Sans'; font-size: 84px; line-height: 1; }
+  #stamp .small { font-size: 30px; font-weight: 900; margin-top: 14px; }
+  #stamp.sold .big { color: var(--tag); }
+  #stamp.unsold .big { color: #ff6a6a; }
+
+  /* ---------- 입찰 로그 ---------- */
+  #log { position: absolute; left: 925px; top: 620px; width: 773px; height: 127px; background: var(--light); overflow: hidden; }
+  #logInner { position: absolute; left: 24px; right: 24px; bottom: 8px; }
+  .line { font-size: 21px; font-weight: 700; line-height: 29px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .line .who { font-weight: 900; }
+  .line .amt { font-family: 'Black Han Sans'; font-weight: 400; }
+  .line.top { font-size: 23px; }
+  .line.newl { animation: slidein .35s ease; }
+  #logEmpty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 700; color: #8a84a3; }
+
+  /* ---------- 타이머 + 버튼 ---------- */
+  #timer {
+    position: absolute; left: 1168px; top: 771px; width: 287px; height: 79px; background: var(--red);
+    color: #fff; display: flex; align-items: center; justify-content: center; font-size: 58px; letter-spacing: 2px;
+  }
+  #timer.small { font-size: 36px; letter-spacing: 0; }
+  #timer.urgent { animation: pulse .5s ease infinite alternate; }
+  #timer .lbl { font-family: 'Noto Sans KR'; font-size: 18px; font-weight: 900; margin-right: 14px; letter-spacing: 1px; opacity: .9; }
+  .btn {
+    position: absolute; top: 781px; width: 58px; height: 58px; background: var(--light); border: 0; padding: 0;
+    display: flex; align-items: center; justify-content: center; color: var(--dark); cursor: default;
+  }
+  .btn svg { width: 28px; height: 28px; }
+  body.ctl .btn { cursor: pointer; }
+  body.ctl .btn:hover { background: #fff; outline: 3px solid var(--tag); }
+  body.ctl .btn:active { transform: scale(.94); }
+  #b0 { left: 992px; } #b1 { left: 1070px; } #b2 { left: 1494px; } #b3 { left: 1572px; }
+
+  /* ---------- 경매 순서 (하단) ---------- */
+  #qhead {
+    position: absolute; left: 124px; top: 918px; width: 1659px; height: 40px; background: var(--dark); color: #fff;
+    display: flex; align-items: center; justify-content: space-between; padding: 0 20px; box-sizing: border-box;
+  }
+  #qhead .t { font-family: 'Black Han Sans'; font-size: 24px; }
+  #qhead .u { font-size: 18px; font-weight: 700; color: #ffb3b3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 1200px; }
+  #qbody { position: absolute; left: 124px; top: 958px; width: 1659px; height: 97px; background: var(--light); }
+  .q { position: absolute; top: 16px; width: 64px; height: 64px; background: var(--dark); }
+  .q img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .q .initial { font-size: 26px; }
+  .q .qn { position: absolute; top: 65px; left: -30px; width: 124px; text-align: center; font-size: 13px; font-weight: 700; line-height: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .q.cur { box-shadow: 0 0 0 4px var(--tag), 0 0 18px 4px rgba(255, 210, 90, .9); transform: scale(1.08); }
+  .q.sold > img, .q.sold > .initial { filter: grayscale(1) brightness(.55); }
+  .q .badge {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 20px; font-size: 13px; font-weight: 900; color: #fff;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .q .badge.unsold { background: var(--red); }
+  .q.unsold > img, .q.unsold > .initial { filter: grayscale(.7) brightness(.7); }
+  .arrow { position: absolute; top: 40px; width: 0; height: 0; border-top: 9px solid transparent; border-bottom: 9px solid transparent; border-left: 16px solid var(--dark); }
+
+  #demo { position: absolute; left: 12px; top: 10px; font-size: 14px; color: #fff; background: rgba(0, 0, 0, .45); padding: 4px 10px; border-radius: 4px; }
+  #err { position: absolute; left: 50%; top: 20px; transform: translateX(-50%); background: #b00020; color: #fff; padding: 10px 18px; font-size: 20px; border-radius: 6px; display: none; z-index: 9; }
+
+  @keyframes pop { from { transform: scale(.3); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  @keyframes fadein { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  @keyframes slidein { from { opacity: 0; transform: translateX(-20px); } to { opacity: 1; transform: none; } }
+  @keyframes pulse { from { filter: brightness(1); } to { filter: brightness(1.35); } }
+  @keyframes flash { 0% { color: #fff; transform: scale(1.25); } 100% { color: var(--tag); transform: scale(1); } }
+  @keyframes stampin { from { opacity: 0; transform: scale(1.3); } to { opacity: 1; transform: scale(1); } }
+</style>
+</head>
+<body>
+<div id="stage">
+  <img id="logo" src="assets/logo.png" alt="">
+  <div id="teams"></div>
+
+  <div id="panel"><div id="idleMsg">경매 준비 중</div></div>
+  <div id="stamp"><div class="big"></div><div class="small"></div></div>
+
+  <div id="log"><div id="logInner"></div><div id="logEmpty">입찰을 기다리는 중…</div></div>
+
+  <button class="btn" id="b0" title="다음 선수" data-act="next">
+    <svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg></button>
+  <button class="btn" id="b1" title="일시정지/재개" data-act="pause">
+    <svg viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" fill="currentColor"/><rect x="14" y="4" width="4" height="16" fill="currentColor"/></svg></button>
+  <div id="timer" class="num">--.--</div>
+  <button class="btn" id="b2" title="즉시 마감 (유찰 처리 포함)" data-act="close">
+    <svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 7" stroke="currentColor" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <button class="btn" id="b3" title="되돌리기" data-act="undo">
+    <svg viewBox="0 0 24 24"><path d="M9 5L4 10l5 5" stroke="currentColor" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 10h10a6 6 0 010 12h-3" stroke="currentColor" stroke-width="2.8" fill="none" stroke-linecap="round"/></svg></button>
+
+  <div id="qhead"><span class="t">경매 순서</span><span class="u" id="unsoldList"></span></div>
+  <div id="qbody"></div>
+
+  <div id="demo" style="display:none">체험 모드</div>
+  <div id="err"></div>
+</div>
+
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+(function () {
+  var A = App, esc = A.esc;
+  var data = null, live = null;
+  var SLOT_X = [30, 173, 317, 461];
+  var TEAM_Y = [61, 270, 480, 689];
+  var Q_X = [34, 172, 309, 447, 585, 722, 860, 997, 1135, 1273, 1410, 1548];
+  var ctl = A.params.ctl === '1';
+  if (ctl) document.body.classList.add('ctl');
+  if (A.params.obs === '1') document.body.classList.add('obs');
+  if (A.DEMO) document.getElementById('demo').style.display = 'block';
+
+  // 화면 크기에 맞게 확대/축소 (OBS 1920x1080에서는 그대로)
+  function fit() {
+    var s = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+    var st = document.getElementById('stage');
+    st.style.transform = 'scale(' + s + ')';
+    st.style.left = ((window.innerWidth - 1920 * s) / 2) + 'px';
+    st.style.top = ((window.innerHeight - 1080 * s) / 2) + 'px';
+  }
+  window.addEventListener('resize', fit); fit();
+
+  if (!A.ROOM) { showErr('주소에 방 정보(#room=...)가 없습니다. 관리자 화면의 "OBS 링크"를 사용하세요.'); return; }
+
+  function showErr(msg) { var e = document.getElementById('err'); e.textContent = msg; e.style.display = 'block'; clearTimeout(showErr.t); showErr.t = setTimeout(function () { e.style.display = 'none'; }, 3500); }
+
+  function img(src, name) {
+    if (src) return '<img src="' + esc(src) + '" alt="">';
+    return '<div class="initial">' + esc((name || '?').slice(0, 1)) + '</div>';
+  }
+
+  // ---------- 팀 ----------
+  var prevRosterLen = {}, prevPts = {};
+  function renderTeams() {
+    var h = '';
+    A.TEAM_IDS.forEach(function (t, i) {
+      var tm = data.teams[t];
+      var ros = live.rosters[t];
+      h += '<div class="team" style="top:' + TEAM_Y[i] + 'px">' +
+        '<div class="head"><span class="tname"><small>TEAM</small>' + esc(tm.name) + '</span>' +
+        '<span class="pts num" id="pts-' + t + '">' + live.points[t] + 'p</span></div>' +
+        '<div class="body">' +
+        '<div class="slot cap" style="left:' + SLOT_X[0] + 'px">' + img(tm.photo, tm.captain) + '<div class="nm">' + esc(tm.captain) + '</div></div>';
+      for (var k = 0; k < 3; k++) {
+        var r = ros[k], p = r && data.players[r.id];
+        var isNew = r && prevRosterLen[t] != null && k >= prevRosterLen[t];
+        h += '<div class="slot' + (isNew ? ' new' : '') + '" style="left:' + SLOT_X[k + 1] + 'px">';
+        if (r) h += img(p && p.photo, p && p.name) + '<div class="tag">' + r.price + 'p</div><div class="nm">' + esc(p ? p.name : '?') + '</div>';
+        h += '</div>';
+      }
+      h += '</div></div>';
+    });
+    document.getElementById('teams').innerHTML = h;
+    A.TEAM_IDS.forEach(function (t) {
+      if (prevPts[t] != null && prevPts[t] !== live.points[t]) document.getElementById('pts-' + t).classList.add('flash');
+      prevPts[t] = live.points[t];
+      prevRosterLen[t] = live.rosters[t].length;
+    });
+  }
+
+  // ---------- 현재 선수 ----------
+  var shownPid = null, shownSig = '';
+  function renderPanel() {
+    var panel = document.getElementById('panel');
+    var p = live.cur && data.players[live.cur];
+    var sig = live.cur + '|' + (p ? [p.name, p.photo.length, p.intro, p.killers.map(function (k) { return k.length; }).join(',')].join('|') : '');
+    if (sig === shownSig) return;
+    shownSig = sig;
+    if (!p) {
+      panel.innerHTML = '<div id="idleMsg">경매 준비 중</div>';
+      shownPid = null; return;
+    }
+    panel.innerHTML =
+      '<div id="photo">' + img(p.photo, p.name) + '</div>' +
+      '<div class="killer" id="k0">' + (p.killers[0] ? '<img src="' + esc(p.killers[0]) + '">' : '') + '</div>' +
+      '<div class="killer" id="k1">' + (p.killers[1] ? '<img src="' + esc(p.killers[1]) + '">' : '') + '</div>' +
+      '<div class="killer" id="k2">' + (p.killers[2] ? '<img src="' + esc(p.killers[2]) + '">' : '') + '</div>' +
+      '<div id="mostlabel">MOST<br>KILLER</div>' +
+      '<div id="pname">' + esc(p.name) + '</div>' +
+      '<div id="intro">' + esc(p.intro) + '</div>';
+    if (shownPid !== live.cur) { panel.classList.remove('swap'); void panel.offsetWidth; panel.classList.add('swap'); }
+    shownPid = live.cur;
+  }
+
+  // ---------- 입찰 로그 ----------
+  var prevLogLen = 0, prevLogPid = '';
+  function renderLog() {
+    var log = live.log, inner = document.getElementById('logInner');
+    document.getElementById('logEmpty').style.display = (log.length || !live.cur) ? 'none' : 'flex';
+    var start = Math.max(0, log.length - 4), h = '';
+    var fresh = prevLogPid === live.cur ? prevLogLen : 0;
+    for (var i = start; i < log.length; i++) {
+      var e = log[i], tm = data.teams[e.team] || { name: '?' };
+      var cls = 'line' + (i === log.length - 1 ? ' top' : '') + (i >= fresh ? ' newl' : '');
+      h += '<div class="' + cls + '" style="color:' + A.TEAM_COLORS[e.team] + '"><span class="who">' + esc(tm.name) + ' 팀장</span> - ' +
+        esc(currentName()) + ' - <span class="amt">' + e.amount + '포인트</span></div>';
+    }
+    inner.innerHTML = h;
+    prevLogLen = log.length; prevLogPid = live.cur;
+  }
+  function currentName() { var p = data.players[live.cur]; return p ? p.name : ''; }
+
+  // ---------- 도장 ----------
+  var stampKey = '';
+  function renderStamp() {
+    var st = document.getElementById('stamp');
+    var L = live.last;
+    var key = L && live.phase === 'result' ? L.type + L.id + L.at : '';
+    if (key === stampKey) return;
+    stampKey = key;
+    st.className = '';
+    if (!key) return;
+    var p = data.players[L.id] || { name: '' };
+    if (L.type === 'sold') {
+      st.querySelector('.big').textContent = '낙찰!';
+      st.querySelector('.small').textContent = 'TEAM ' + (data.teams[L.team] || {}).name + '  ·  ' + p.name + '  ·  ' + L.price + 'p';
+      st.className = 'show sold';
+    } else {
+      st.querySelector('.big').textContent = '유찰';
+      st.querySelector('.small').textContent = p.name + ' 선수는 유찰 순서로 이동합니다';
+      st.className = 'show unsold';
+    }
+  }
+
+  // ---------- 경매 순서 ----------
+  function renderQueue() {
+    // 12칸: 순서대로 표시. 진행중 = 노란 테두리, 낙찰 = 어둡게 + 팀 이름, 유찰 = 빨간 표시
+    var ids = data.order.slice(0, 12), h = '';
+    // 선수가 12명보다 많으면, 남은 선수부터 보여주기
+    if (data.order.length > 12) {
+      var firstPending = data.order.findIndex(function (id) { return !live.status[id] || id === live.cur; });
+      var st = Math.max(0, Math.min(firstPending < 0 ? 0 : firstPending, data.order.length - 12));
+      ids = data.order.slice(st, st + 12);
+    }
+    var teamOf = {};
+    A.TEAM_IDS.forEach(function (t) { live.rosters[t].forEach(function (r) { teamOf[r.id] = t; }); });
+    ids.forEach(function (id, i) {
+      var p = data.players[id] || { name: '?' };
+      var s = live.status[id];
+      var cls = 'q' + (id === live.cur && live.phase !== 'result' ? ' cur' : '') + (s === 'sold' ? ' sold' : '') + (s === 'unsold' ? ' unsold' : '');
+      h += '<div class="' + cls + '" style="left:' + Q_X[i] + 'px">' + img(p.photo, p.name);
+      if (s === 'sold' && teamOf[id]) h += '<div class="badge" style="background:' + A.TEAM_COLORS[teamOf[id]] + '">' + esc(data.teams[teamOf[id]].name) + '</div>';
+      if (s === 'unsold') h += '<div class="badge unsold">유찰</div>';
+      h += '<div class="qn">' + esc(p.name) + '</div></div>';
+      if (i < ids.length - 1) h += '<div class="arrow" style="left:' + (Q_X[i] + 92) + 'px"></div>';
+    });
+    document.getElementById('qbody').innerHTML = h;
+    var uns = data.order.filter(function (id) { return live.status[id] === 'unsold'; })
+      .map(function (id) { return (data.players[id] || {}).name; });
+    document.getElementById('unsoldList').textContent = uns.length ? '유찰 순서 ▸ ' + uns.join(' · ') : '';
+  }
+
+  // ---------- 타이머 ----------
+  function tick() {
+    if (live && data) {
+      var t = document.getElementById('timer');
+      var ms = A.remainingMs(live);
+      var txt, small = false, urgent = false;
+      if (live.phase === 'open') {
+        if (!live.endsAt) { txt = '입찰 대기'; small = true; }
+        else { txt = A.fmtTime(ms); urgent = ms < 5000; }
+        if (live.endsAt && ms <= 0) A.Auction.finalizeIfExpired(data);
+      } else if (live.phase === 'paused') { txt = '일시정지'; small = true; }
+      else if (live.phase === 'result') { txt = live.last && live.last.type === 'sold' ? '낙찰' : '유찰'; small = true; }
+      else { txt = A.fmtTime(data.settings.timerSec * 1000); }
+      if (t.textContent !== txt) t.textContent = txt;
+      t.classList.toggle('small', small);
+      t.classList.toggle('urgent', urgent);
+    }
+    requestAnimationFrame(tick);
+  }
+
+  function render() {
+    if (!data || !live) return;
+    renderTeams(); renderPanel(); renderLog(); renderStamp(); renderQueue();
+  }
+
+  // ---------- 관리 버튼 (주소에 &ctl=1 이 있을 때만 작동) ----------
+  document.querySelectorAll('.btn').forEach(function (b) {
+    b.addEventListener('click', function () {
+      if (!ctl || !data) return;
+      var act = b.getAttribute('data-act'), p;
+      if (act === 'next') p = A.Auction.start(data);
+      if (act === 'pause') p = A.Auction.togglePause(data);
+      if (act === 'close') p = A.Auction.closeNow(data);
+      if (act === 'undo') p = A.Auction.undo(data);
+      p && p.then(function (r) { if (r && r.err) showErr(r.err); });
+    });
+  });
+
+  A.DB.ready.catch(function (e) { showErr(String(e.message || e)); });
+  A.DB.on('data', function (d) {
+    if (!d) { document.getElementById('idleMsg') && (document.getElementById('idleMsg').textContent = '관리자 화면에서 경매방을 먼저 만들어 주세요'); return; }
+    data = A.normData(d); live = A.normLive(live, data); render();
+  });
+  A.DB.on('live', function (l) { if (!data) { live = l; return; } live = A.normLive(l, data); render(); });
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

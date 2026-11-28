@@ -1,0 +1,439 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>경매 관리자</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root { --bg: #f3f1fa; --card: #fff; --dark: #23212a; --line: #dcd8ea; --tag: #ffdc7c; --red: #e0262b; --accent: #7a45f0; --muted: #6b6684; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--dark); font-family: 'Noto Sans KR', sans-serif; font-size: 15px; }
+  .num { font-family: 'Black Han Sans', sans-serif; font-weight: 400; }
+  header { background: var(--dark); color: #fff; padding: 12px 20px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; position: sticky; top: 0; z-index: 5; }
+  header h1 { margin: 0; font-size: 20px; font-weight: 900; }
+  .badge { font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 3px; background: var(--tag); color: var(--dark); }
+  .badge.live { background: #2ecc71; }
+  main { max-width: 1400px; margin: 0 auto; padding: 16px; display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 16px; }
+  @media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
+  section { background: var(--card); border: 1px solid var(--line); margin-bottom: 16px; }
+  section > h2 { margin: 0; font-size: 16px; font-weight: 900; padding: 10px 14px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  section > h2 small { font-weight: 500; color: var(--muted); font-size: 13px; }
+  .pad { padding: 14px; }
+  .preview { position: relative; width: 100%; aspect-ratio: 16/9; background: #000; overflow: hidden; }
+  .preview iframe { position: absolute; left: 0; top: 0; width: 100%; height: 100%; border: 0; }
+  button { font-family: inherit; font-size: 14px; font-weight: 700; padding: 8px 12px; border: 1px solid var(--dark); background: #fff; color: var(--dark); cursor: pointer; border-radius: 3px; }
+  button:hover { background: #f1eeff; }
+  button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  button.primary:hover { filter: brightness(1.1); }
+  button.danger { color: var(--red); border-color: var(--red); }
+  button.big { font-size: 17px; padding: 12px 16px; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  .ctl { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .ctl .wide { grid-column: span 2; }
+  .stat { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+  .stat > div { background: var(--bg); padding: 10px 12px; }
+  .stat .lbl { font-size: 12px; color: var(--muted); font-weight: 700; }
+  .stat .v { font-size: 22px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .stat .timer { background: var(--red); color: #fff; } .stat .timer .lbl { color: #ffd6d6; }
+  .note { font-size: 13px; color: var(--muted); line-height: 1.55; }
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--dark); color: #fff; padding: 12px 20px; border-radius: 6px; font-weight: 700; display: none; z-index: 20; max-width: 90vw; }
+  .toast.err { background: var(--red); }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  input[type=text], input[type=number], select, textarea { font-family: inherit; font-size: 14px; padding: 7px 9px; border: 1px solid #bdb7d3; border-radius: 3px; background: #fff; color: var(--dark); }
+  textarea { width: 100%; resize: vertical; min-height: 54px; }
+  .linkrow { display: grid; grid-template-columns: 120px minmax(0, 1fr) auto auto; gap: 8px; align-items: center; margin-bottom: 8px; }
+  .linkrow input { width: 100%; font-size: 12px; }
+  .team { border-top: 1px solid var(--line); padding: 12px 14px; }
+  .team:first-of-type { border-top: 0; }
+  .team .top { display: grid; grid-template-columns: 64px 1fr 1fr 90px; gap: 8px; align-items: center; }
+  .thumb { width: 64px; height: 64px; background: var(--dark); position: relative; overflow: hidden; cursor: pointer; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 11px; text-align: center; flex: none; }
+  .thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .thumb.sm { width: 44px; height: 44px; font-size: 10px; }
+  .thumb:hover::after { content: '사진 변경'; position: absolute; inset: 0; background: rgba(0,0,0,.55); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 11px; }
+  .roster { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .chip { display: flex; align-items: center; gap: 6px; background: var(--bg); padding: 4px 6px 4px 10px; font-size: 13px; font-weight: 700; }
+  .chip .p { background: var(--tag); padding: 0 6px; font-family: 'Black Han Sans'; font-weight: 400; }
+  .chip button { padding: 2px 7px; font-size: 12px; }
+  .pts { font-size: 22px; text-align: right; }
+  .players { width: 100%; border-collapse: collapse; }
+  .players td { border-top: 1px solid var(--line); padding: 8px 6px; vertical-align: top; }
+  .players td.ord { width: 40px; text-align: center; font-weight: 900; }
+  .players .stt { font-size: 12px; font-weight: 900; padding: 2px 6px; border-radius: 3px; display: inline-block; margin-top: 4px; }
+  .stt.sold { background: #d9f5e3; color: #137a36; } .stt.unsold { background: #ffe1e1; color: #b0101a; } .stt.cur { background: var(--tag); }
+  .players .nameIn { width: 100%; font-weight: 700; }
+  .killers { display: flex; gap: 6px; margin-top: 6px; }
+  .actions { display: flex; flex-direction: column; gap: 4px; }
+  .actions button { padding: 4px 8px; font-size: 12px; }
+  .settings { display: grid; grid-template-columns: 1fr 110px; gap: 8px 12px; align-items: center; }
+  .settings input { width: 100%; }
+  .lock { max-width: 520px; margin: 80px auto; background: #fff; padding: 28px; border: 1px solid var(--line); line-height: 1.7; }
+  .lock h1 { font-size: 22px; margin: 0 0 12px; }
+  .mlog { max-height: 150px; overflow: auto; font-size: 14px; font-weight: 700; margin-top: 10px; }
+</style>
+</head>
+<body>
+<div id="root"><div class="lock">불러오는 중…</div></div>
+<input type="file" id="file" accept="image/*" style="display:none">
+<input type="file" id="importFile" accept=".json,application/json" style="display:none">
+<div class="toast" id="toast"></div>
+
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+(function () {
+  var A = App, esc = A.esc, DB = A.DB;
+  var data = null, live = null, built = false, structSig = '';
+  var root = document.getElementById('root');
+
+  function toast(m, isErr) {
+    var t = document.getElementById('toast'); t.textContent = m; t.className = 'toast' + (isErr ? ' err' : ''); t.style.display = 'block';
+    clearTimeout(toast.t); toast.t = setTimeout(function () { t.style.display = 'none'; }, isErr ? 4500 : 2200);
+  }
+  function res(p) { return p.then(function (r) { if (r && r.err) toast(r.err, true); return r; }).catch(function (e) { toast('오류: ' + e.message, true); }); }
+
+  // ---------------- 방 만들기 (실전 모드 최초 1회) ----------------
+  function createRoom() {
+    var room = A.randId(10);
+    A.setRoom(room);
+    var d = A.defaultData();
+    DB.set('data', d).then(function () { return DB.set('live', A.freshLive(d)); }).then(function () {
+      location.hash = 'room=' + room + '&admin=' + d.adminCode;
+      location.reload();
+    }).catch(function (e) { toast('방 만들기 실패: ' + e.message + ' (Firebase 규칙/주소를 확인하세요)', true); });
+  }
+
+  if (!A.ROOM) {
+    root.innerHTML = '<div class="lock"><h1>새 경매방 만들기</h1>' +
+      '<p>처음 한 번만 누르면 됩니다. 만들어진 뒤 주소창의 주소가 <b>관리자 전용 주소</b>이니 꼭 즐겨찾기 해 두세요.</p>' +
+      '<p class="note">이미 방을 만들었다면, 즐겨찾기한 관리자 주소로 들어오세요.</p>' +
+      '<button class="primary big" id="mk">경매방 만들기</button></div>';
+    document.getElementById('mk').onclick = createRoom;
+    return;
+  }
+
+  // ---------------- 화면 그리기 ----------------
+  function build() {
+    built = true;
+    root.innerHTML =
+      '<header><h1>데바데 라이벌스2 · 경매 관리자</h1>' +
+      (A.DEMO ? '<span class="badge">체험 모드 (이 브라우저에서만 연동)</span>' : '<span class="badge live">실시간 서버 연결됨</span>') +
+      '</header><main>' +
+      '<div>' +
+      '<section><h2>방송 화면 미리보기 <small>미리보기 아래 버튼도 클릭해서 쓸 수 있어요</small></h2><div class="preview" id="pv"></div></section>' +
+      '<section><h2>경매 진행</h2><div class="pad">' +
+      '<div class="stat"><div><div class="lbl">현재 선수</div><div class="v" id="sCur">-</div></div>' +
+      '<div><div class="lbl">최고 입찰</div><div class="v num" id="sHigh">-</div></div>' +
+      '<div class="timer"><div class="lbl">남은 시간</div><div class="v num" id="sTime">--.--</div></div></div>' +
+      '<div class="ctl">' +
+      '<button class="primary big wide" id="bNext">▶ 다음 선수 경매 시작</button>' +
+      '<button class="big" id="bPause">⏸ 일시정지</button>' +
+      '<button class="big" id="bUndo">↺ 되돌리기</button>' +
+      '<button id="bClose">✔ 지금 바로 마감</button>' +
+      '<button id="bPass">✕ 유찰 처리</button>' +
+      '<button id="bRe">⟳ 유찰자 재경매</button>' +
+      '<button class="danger" id="bReset">경매 전체 초기화</button>' +
+      '</div>' +
+      '<div class="row" style="margin-top:12px"><b>대리 입찰</b><select id="mTeam"></select><input type="number" id="mAmt" placeholder="포인트" style="width:110px"><button id="mGo">입찰 넣기</button>' +
+      '<span class="note">팀장이 디스코드/음성으로 부른 금액을 대신 넣을 때</span></div>' +
+      '<div class="mlog" id="mlog"></div>' +
+      '</div></section>' +
+      '<section><h2>선수 목록 · 경매 순서 <span class="row"><button id="shuffle">순서 섞기</button><button id="addP">+ 선수 추가</button></span></h2>' +
+      '<table class="players" id="players"></table></section>' +
+      '</div><div>' +
+      '<section><h2>공유 링크 <small>팀장 링크는 각 팀장에게만 보내세요</small></h2><div class="pad" id="links"></div></section>' +
+      '<section><h2>팀 · 팀장</h2><div id="teams"></div></section>' +
+      '<section><h2>규칙 설정</h2><div class="pad"><div class="settings">' +
+      '<label>시작 포인트</label><input type="number" data-set="startPoints">' +
+      '<label>입찰 후 남은 시간(초)</label><input type="number" data-set="timerSec">' +
+      '<label>첫 입찰 대기 시간(초) <span class="note">· 이 시간 동안 아무도 안 부르면 유찰 · 0이면 무제한</span></label><input type="number" data-set="waitSec">' +
+      '<label>첫 입찰 최소 금액</label><input type="number" data-set="minBid">' +
+      '<label>최소 올림 단위</label><input type="number" data-set="minStep">' +
+      '<label>팀당 뽑는 인원 (팀장 제외)</label><input type="number" data-set="perTeam">' +
+      '</div><p class="note">시작 포인트를 바꾼 뒤에는 "경매 전체 초기화"를 눌러야 각 팀 포인트에 반영됩니다.</p></div></section>' +
+      '<section><h2>백업</h2><div class="pad"><div class="row"><button id="exp">데이터 파일로 저장</button><button id="imp">데이터 파일 불러오기</button></div>' +
+      '<p class="note">체험 모드에서 선수 정보를 다 입력한 뒤 저장 → 실전 방에서 불러오기 하면 다시 입력할 필요가 없습니다.</p></div></section>' +
+      '</div></main>';
+
+    var ov = 'overlay.html#room=' + encodeURIComponent(A.ROOM) + '&ctl=1';
+    document.getElementById('pv').innerHTML = '<iframe src="' + ov + '"></iframe>';
+
+    document.getElementById('bNext').onclick = function () { res(A.Auction.start(data)); };
+    document.getElementById('bPause').onclick = function () { res(A.Auction.togglePause(data)); };
+    document.getElementById('bUndo').onclick = function () { res(A.Auction.undo(data)).then(function (r) { if (r && r.ok) toast('되돌렸습니다. 진행 중이던 경매는 일시정지 상태로 돌아가요.'); }); };
+    document.getElementById('bClose').onclick = function () { res(A.Auction.closeNow(data)); };
+    document.getElementById('bPass').onclick = function () { res(A.Auction.pass(data)); };
+    document.getElementById('bRe').onclick = function () { res(A.Auction.reauction(data)).then(function (r) { if (r && r.ok) toast('유찰된 선수들이 다시 대기열에 들어갔습니다.'); }); };
+    document.getElementById('bReset').onclick = function () {
+      if (!confirm('모든 팀의 포인트와 낙찰 기록을 처음 상태로 되돌립니다. (선수 정보는 유지)\n정말 초기화할까요?')) return;
+      res(A.Auction.resetAll(data)).then(function () { toast('초기화했습니다.'); });
+    };
+    document.getElementById('mGo').onclick = function () {
+      var t = document.getElementById('mTeam').value, v = document.getElementById('mAmt').value;
+      res(A.Auction.bid(data, t, v)).then(function (r) { if (r && r.ok) { document.getElementById('mAmt').value = ''; toast('대리 입찰 완료'); } });
+    };
+    document.getElementById('shuffle').onclick = function () {
+      if (!confirm('아직 경매하지 않은 선수들의 순서를 무작위로 섞을까요?')) return;
+      var done = data.order.filter(function (id) { return live.status[id] || id === live.cur; });
+      var rest = data.order.filter(function (id) { return done.indexOf(id) < 0; });
+      for (var i = rest.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var x = rest[i]; rest[i] = rest[j]; rest[j] = x; }
+      DB.set('data/order', done.concat(rest));
+    };
+    document.getElementById('addP').onclick = function () {
+      var n = 1, id;
+      do { id = 'p' + Date.now().toString(36) + n++; } while (data.players[id]);
+      DB.set('data/players/' + id, { name: '새 선수', photo: '', killers: ['', '', ''], intro: '' })
+        .then(function () { return DB.set('data/order', data.order.concat([id])); });
+    };
+    document.getElementById('exp').onclick = function () {
+      var blob = new Blob([JSON.stringify({ data: data, live: live }, null, 1)], { type: 'application/json' });
+      var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'auction-backup.json'; a.click();
+    };
+    document.getElementById('imp').onclick = function () { document.getElementById('importFile').click(); };
+    document.getElementById('importFile').onchange = function (e) {
+      var f = e.target.files[0]; e.target.value = ''; if (!f) return;
+      var fr = new FileReader();
+      fr.onload = function () {
+        try {
+          var j = JSON.parse(fr.result); var d = j.data || j;
+          if (!d.players || !d.teams) throw new Error('경매 데이터 파일이 아닙니다.');
+          var withLive = j.live && confirm('경매 진행 기록(포인트/낙찰)도 함께 불러올까요?\n[취소]를 누르면 선수·팀 정보만 불러옵니다.');
+          // 이 방의 보안 코드는 유지
+          d.adminCode = data.adminCode;
+          A.TEAM_IDS.forEach(function (t) { if (d.teams[t]) d.teams[t].code = data.teams[t].code; });
+          DB.set('data', d).then(function () {
+            var nd = A.normData(d);
+            return DB.set('live', withLive ? A.normLive(j.live, nd) : A.freshLive(nd));
+          }).then(function () { toast('불러오기 완료'); });
+        } catch (err) { toast('불러오기 실패: ' + err.message, true); }
+      };
+      fr.readAsText(f);
+    };
+    document.querySelectorAll('[data-set]').forEach(function (inp) {
+      inp.onchange = function () {
+        var v = Math.max(0, Math.floor(Number(inp.value) || 0));
+        DB.set('data/settings/' + inp.getAttribute('data-set'), v).then(function () { toast('저장했습니다'); });
+      };
+    });
+  }
+
+  // 사진 올리기
+  var pendingImg = null;
+  document.getElementById('file').onchange = function (e) {
+    var f = e.target.files[0]; e.target.value = '';
+    if (!f || !pendingImg) return;
+    var target = pendingImg; pendingImg = null;
+    A.fileToDataURL(f, target.size).then(function (url) { return DB.set('data/' + target.path, url); })
+      .then(function () { toast('사진을 저장했습니다'); })
+      .catch(function (err) { toast('사진 저장 실패: ' + err.message, true); });
+  };
+  function pickImage(path, size) { pendingImg = { path: path, size: size }; document.getElementById('file').click(); }
+
+  function thumb(path, src, label, size, sm) {
+    return '<div class="thumb' + (sm ? ' sm' : '') + '" data-img="' + path + '" data-size="' + size + '" title="클릭해서 사진 올리기 · 우클릭으로 삭제">' +
+      (src ? '<img src="' + esc(src) + '">' : esc(label)) + '</div>';
+  }
+
+  function renderStructure() {
+    // 팀
+    var th = '';
+    A.TEAM_IDS.forEach(function (t, i) {
+      var tm = data.teams[t];
+      th += '<div class="team" style="border-left:5px solid ' + A.TEAM_COLORS[t] + '"><div class="top">' +
+        thumb('teams/' + t + '/photo', tm.photo, '팀장 사진', 300) +
+        '<label class="note">팀 이름<br><input type="text" data-path="teams/' + t + '/name" style="width:100%"></label>' +
+        '<label class="note">팀장 이름<br><input type="text" data-path="teams/' + t + '/captain" style="width:100%"></label>' +
+        '<div class="pts num" id="tp-' + t + '"></div></div>' +
+        '<div class="roster" id="tr-' + t + '"></div>' +
+        '<div class="row" style="margin-top:8px"><span class="note">직접 넣기</span><select id="as-' + t + '"></select>' +
+        '<input type="number" id="ap-' + t + '" placeholder="포인트" style="width:90px"><button data-assign="' + t + '">팀에 넣기</button></div></div>';
+    });
+    document.getElementById('teams').innerHTML = th;
+    document.querySelectorAll('[data-assign]').forEach(function (b) {
+      b.onclick = function () {
+        var t = b.getAttribute('data-assign');
+        var pid = document.getElementById('as-' + t).value, pr = document.getElementById('ap-' + t).value;
+        if (!pid) return toast('선수를 고르세요', true);
+        res(A.Auction.assign(data, t, pid, pr)).then(function (r) { if (r && r.ok) toast('팀에 넣었습니다'); });
+      };
+    });
+
+    // 선수
+    var ph = '';
+    data.order.forEach(function (id, i) {
+      var p = data.players[id];
+      ph += '<tr data-row="' + id + '"><td class="ord">' + (i + 1) + '</td>' +
+        '<td style="width:76px">' + thumb('players/' + id + '/photo', p.photo, '프로필 사진', 360) + '</td>' +
+        '<td><input type="text" class="nameIn" data-path="players/' + id + '/name" placeholder="이름">' +
+        '<div class="killers">' + [0, 1, 2].map(function (k) { return thumb('players/' + id + '/killers/' + k, p.killers[k], '킬러' + (k + 1), 160, true); }).join('') +
+        '<span id="st-' + id + '"></span></div>' +
+        '<textarea data-path="players/' + id + '/intro" placeholder="자기소개" style="margin-top:6px"></textarea></td>' +
+        '<td style="width:92px"><div class="actions">' +
+        '<button data-up="' + i + '">▲ 위로</button><button data-down="' + i + '">▼ 아래로</button>' +
+        '<button data-startp="' + id + '">이 선수 시작</button><button class="danger" data-del="' + id + '">삭제</button></div></td></tr>';
+    });
+    document.getElementById('players').innerHTML = ph;
+    document.querySelectorAll('[data-up],[data-down]').forEach(function (b) {
+      b.onclick = function () {
+        var i = Number(b.getAttribute('data-up') != null ? b.getAttribute('data-up') : b.getAttribute('data-down'));
+        var j = b.getAttribute('data-up') != null ? i - 1 : i + 1;
+        if (j < 0 || j >= data.order.length) return;
+        var o = data.order.slice(); var x = o[i]; o[i] = o[j]; o[j] = x;
+        DB.set('data/order', o);
+      };
+    });
+    document.querySelectorAll('[data-startp]').forEach(function (b) {
+      b.onclick = function () {
+        var id = b.getAttribute('data-startp');
+        if (live.status[id] === 'sold') return toast('이미 낙찰된 선수입니다. 팀에서 먼저 빼 주세요.', true);
+        res(A.Auction.start(data, id));
+      };
+    });
+    document.querySelectorAll('[data-del]').forEach(function (b) {
+      b.onclick = function () {
+        var id = b.getAttribute('data-del');
+        if (live.status[id] === 'sold' || live.cur === id) return toast('경매 중이거나 낙찰된 선수는 삭제할 수 없습니다.', true);
+        if (!confirm((data.players[id].name || '이 선수') + '을(를) 삭제할까요?')) return;
+        DB.set('data/order', data.order.filter(function (x) { return x !== id; })).then(function () { return DB.set('data/players/' + id, null); });
+      };
+    });
+
+    // 공통: 사진, 입력칸
+    document.querySelectorAll('[data-img]').forEach(function (el) {
+      el.onclick = function () { pickImage(el.getAttribute('data-img'), Number(el.getAttribute('data-size'))); };
+      el.oncontextmenu = function (e) { e.preventDefault(); if (confirm('이 사진을 지울까요?')) DB.set('data/' + el.getAttribute('data-img'), ''); };
+    });
+    document.querySelectorAll('[data-path]').forEach(function (inp) {
+      inp.onchange = function () { DB.set('data/' + inp.getAttribute('data-path'), inp.value); };
+    });
+  }
+
+  function getPath(obj, path) {
+    return path.split('/').reduce(function (o, k) { return o == null ? o : o[k]; }, obj);
+  }
+
+  function render() {
+    if (!data || !live) return;
+    if (!A.DEMO && A.params.admin !== data.adminCode) {
+      root.innerHTML = '<div class="lock"><h1>관리자 주소가 아닙니다</h1><p>즐겨찾기 해 둔 관리자 전용 주소로 들어와 주세요.</p></div>';
+      built = false; return;
+    }
+    if (!built) build();
+    var sig = data.order.join(',') + '|' + Object.keys(data.players).length;
+    if (sig !== structSig) { structSig = sig; renderStructure(); }
+
+    // 입력칸 값 (입력 중인 칸은 건드리지 않음)
+    document.querySelectorAll('[data-path]').forEach(function (inp) {
+      if (inp === document.activeElement) return;
+      var v = getPath(data, inp.getAttribute('data-path')); if (v == null) v = '';
+      if (inp.value !== v) inp.value = v;
+    });
+    document.querySelectorAll('[data-set]').forEach(function (inp) {
+      if (inp === document.activeElement) return;
+      inp.value = data.settings[inp.getAttribute('data-set')];
+    });
+    document.querySelectorAll('[data-img]').forEach(function (el) {
+      var src = getPath(data, el.getAttribute('data-img')) || '';
+      var im = el.querySelector('img');
+      if (src && (!im || im.getAttribute('src') !== src)) el.innerHTML = '<img src="' + esc(src) + '">';
+      if (!src && im) el.innerHTML = el.classList.contains('sm') ? '킬러' : '사진';
+    });
+
+    // 링크
+    var L = A.links(data);
+    var lh = '';
+    function lrow(label, url) {
+      return '<div class="linkrow"><b>' + label + '</b><input type="text" readonly value="' + esc(url) + '"><button data-copy="' + esc(url) + '">복사</button><button data-open="' + esc(url) + '">열기</button></div>';
+    }
+    lh += lrow('OBS 방송화면', L.overlay);
+    A.TEAM_IDS.forEach(function (t) { lh += lrow('팀장 ' + esc(data.teams[t].captain || data.teams[t].name), L.captains[t]); });
+    if (!A.DEMO) lh += lrow('관리자(나만)', L.admin);
+    lh += '<p class="note">' + (A.DEMO ? '체험 모드: 이 링크들을 <b>같은 브라우저의 새 탭</b>으로 열면 서로 연동됩니다. 실제 방송에서 팀장들이 각자 입찰하려면 설치 가이드의 Firebase 연결을 해 주세요.' :
+      'OBS에서는 "브라우저 소스"에 OBS 방송화면 주소를 넣고 너비 1920, 높이 1080으로 설정하세요.') + '</p>';
+    var linksEl = document.getElementById('links');
+    if (linksEl.getAttribute('data-sig') !== lh) {
+      linksEl.innerHTML = lh; linksEl.setAttribute('data-sig', lh);
+      linksEl.querySelectorAll('[data-copy]').forEach(function (b) {
+        b.onclick = function () {
+          var u = b.getAttribute('data-copy');
+          (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(function () { toast('복사했습니다'); })
+            .catch(function () { b.previousElementSibling.select(); document.execCommand('copy'); toast('복사했습니다'); });
+        };
+      });
+      linksEl.querySelectorAll('[data-open]').forEach(function (b) { b.onclick = function () { window.open(b.getAttribute('data-open'), '_blank'); }; });
+    }
+
+    // 팀 상태
+    var avail = data.order.filter(function (id) { return live.status[id] !== 'sold'; });
+    A.TEAM_IDS.forEach(function (t) {
+      document.getElementById('tp-' + t).textContent = live.points[t] + 'p';
+      document.getElementById('tr-' + t).innerHTML = live.rosters[t].map(function (r) {
+        var p = data.players[r.id] || { name: '(삭제됨)' };
+        return '<span class="chip">' + esc(p.name) + ' <span class="p">' + r.price + 'p</span><button data-rm="' + t + '|' + r.id + '" title="팀에서 빼고 포인트 돌려주기">빼기</button></span>';
+      }).join('') || '<span class="note">아직 팀원이 없습니다</span>';
+      var sel = document.getElementById('as-' + t), keep = sel.value;
+      sel.innerHTML = '<option value="">선수 선택</option>' + avail.map(function (id) { return '<option value="' + id + '">' + esc(data.players[id].name) + '</option>'; }).join('');
+      sel.value = keep;
+    });
+    document.querySelectorAll('[data-rm]').forEach(function (b) {
+      b.onclick = function () {
+        var x = b.getAttribute('data-rm').split('|');
+        if (!confirm('이 선수를 팀에서 빼고 포인트를 돌려줄까요?')) return;
+        A.Auction.removeFromTeam(data, x[0], x[1]);
+      };
+    });
+
+    // 선수 상태 표시
+    data.order.forEach(function (id) {
+      var el = document.getElementById('st-' + id); if (!el) return;
+      var s = live.status[id], h = '';
+      if (id === live.cur && live.phase !== 'result') h = '<span class="stt cur">경매 중</span>';
+      else if (s === 'sold') {
+        var tt = A.TEAM_IDS.filter(function (t) { return live.rosters[t].some(function (r) { return r.id === id; }); })[0];
+        h = '<span class="stt sold">낙찰 · ' + esc(tt ? data.teams[tt].name : '') + '</span>';
+      } else if (s === 'unsold') h = '<span class="stt unsold">유찰</span>';
+      el.innerHTML = h;
+    });
+
+    // 진행 상태
+    var cp = data.players[live.cur];
+    document.getElementById('sCur').textContent = cp ? cp.name + (live.phase === 'result' ? (live.last && live.last.type === 'sold' ? ' (낙찰)' : ' (유찰)') : '') : '-';
+    document.getElementById('sHigh').textContent = live.high ? live.high.amount + 'p · ' + (data.teams[live.high.team] || {}).name : '-';
+    document.getElementById('bPause').textContent = live.phase === 'paused' ? '▶ 재개' : '⏸ 일시정지';
+    var mt = document.getElementById('mTeam'), mk = mt.value;
+    mt.innerHTML = A.TEAM_IDS.map(function (t) { return '<option value="' + t + '">' + esc(data.teams[t].name) + '</option>'; }).join(''); if (mk) mt.value = mk;
+    document.getElementById('mlog').innerHTML = live.log.slice().reverse().map(function (e) {
+      return '<div style="color:' + A.TEAM_COLORS[e.team] + '">' + esc((data.teams[e.team] || {}).name) + ' 팀장 - ' + e.amount + '포인트</div>';
+    }).join('');
+  }
+
+  function tick() {
+    if (built && live && data) {
+      var el = document.getElementById('sTime');
+      if (el) {
+        var ms = A.remainingMs(live), txt;
+        if (live.phase === 'open') { txt = live.endsAt ? A.fmtTime(ms) : '첫 입찰 대기'; if (live.endsAt && ms <= 0) A.Auction.finalizeIfExpired(data); }
+        else if (live.phase === 'paused') txt = '일시정지 ' + A.fmtTime(live.remain || 0);
+        else txt = '--.--';
+        if (el.textContent !== txt) el.textContent = txt;
+      }
+    }
+    requestAnimationFrame(tick);
+  }
+
+  DB.ready.catch(function (e) { root.innerHTML = '<div class="lock"><h1>서버 연결 실패</h1><p>' + esc(e.message || e) + '</p><p>config.js의 Firebase 설정을 확인해 주세요.</p></div>'; });
+  DB.on('data', function (d) {
+    if (!d) {
+      if (A.DEMO) { var nd = A.defaultData(); DB.set('data', nd).then(function () { return DB.set('live', A.freshLive(nd)); }); return; }
+      root.innerHTML = '<div class="lock"><h1>경매방을 찾을 수 없습니다</h1><p>주소가 정확한지 확인해 주세요.</p></div>'; return;
+    }
+    data = A.normData(d); live = A.normLive(live, data); render();
+  });
+  DB.on('live', function (l) { if (!data) { live = l; return; } live = A.normLive(l, data); render(); });
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
