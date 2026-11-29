@@ -194,7 +194,7 @@
     TEAM_IDS.forEach(function (t) { pts[t] = data.settings.startPoints; ros[t] = []; });
     return {
       phase: 'idle', cur: '', high: null, log: [], endsAt: 0, remain: 0,
-      status: {}, rosters: ros, points: pts, last: null, hist: [], v: 0
+      status: {}, rosters: ros, points: pts, last: null, hist: [], unsoldSeq: [], v: 0
     };
   }
 
@@ -214,6 +214,7 @@
       if (l.points[t] == null) l.points[t] = data.settings.startPoints;
     });
     l.hist = toArr(l.hist);
+    l.unsoldSeq = toArr(l.unsoldSeq);
     l.v = l.v || 0;
     return l;
   }
@@ -244,6 +245,12 @@
         var id = pid;
         if (!id) id = pendingIds(data, l)[0];
         if (!id) {
+          // 한 바퀴를 다 돌면, 유찰된 선수를 유찰된 순서대로 다시 경매
+          var seq = l.unsoldSeq.filter(function (x) { return l.status[x] === 'unsold' && data.players[x]; });
+          data.order.forEach(function (x) { if (l.status[x] === 'unsold' && seq.indexOf(x) < 0) seq.push(x); });
+          id = seq[0];
+        }
+        if (!id) {
           var uns = data.order.filter(function (x) { return l.status[x] === 'unsold'; });
           err = uns.length ? '남은 순서가 없습니다. 유찰된 선수 ' + uns.length + '명을 재경매하려면 "유찰자 재경매"를 누르세요.' : '모든 선수의 경매가 끝났습니다!';
           return;
@@ -251,6 +258,7 @@
         if (!data.players[id]) { err = '선수를 찾을 수 없습니다.'; return; }
         snapshot(l);
         if (l.status[id]) delete l.status[id];
+        l.unsoldSeq = l.unsoldSeq.filter(function (x) { return x !== id; });
         l.cur = id; l.high = null; l.log = [];
         l.phase = 'open';
         l.endsAt = data.settings.waitSec > 0 ? DB.now() + data.settings.waitSec * 1000 : 0;
@@ -370,6 +378,7 @@
         if (!ids.length) { err = '유찰된 선수가 없습니다.'; return; }
         snapshot(l);
         ids.forEach(function (id) { delete l.status[id]; });
+        l.unsoldSeq = [];
         l.v++;
         return l;
       }).then(function (r) { return { ok: r.committed, err: err }; });
@@ -405,6 +414,7 @@
         l.rosters[team].push({ id: pid, price: price });
         l.points[team] -= price;
         l.status[pid] = 'sold';
+        l.unsoldSeq = l.unsoldSeq.filter(function (x) { return x !== pid; });
         if (l.cur === pid) { l.phase = 'result'; l.high = { team: team, amount: price }; l.last = { type: 'sold', id: pid, team: team, price: price, at: DB.now() }; }
         l.v++;
         return l;
@@ -425,6 +435,7 @@
       l.last = { type: 'sold', id: pid, team: l.high.team, price: l.high.amount, at: DB.now() };
     } else {
       l.status[pid] = 'unsold';
+      l.unsoldSeq = (l.unsoldSeq || []).filter(function (x) { return x !== pid; }).concat([pid]);
       l.last = { type: 'unsold', id: pid, at: DB.now() };
     }
     l.phase = 'result';

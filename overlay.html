@@ -268,6 +268,9 @@
     bid: function () { tone(988, 0, 0.12, 'triangle', 0.35); tone(1319, 0.07, 0.22, 'triangle', 0.35); },          // 입찰: 띠링
     next: function () { tone(523, 0, 0.16, 'sine', 0.3); tone(659, 0.1, 0.16, 'sine', 0.3); tone(784, 0.2, 0.3, 'sine', 0.32); }, // 다음 선수: 도미솔
     tick: function (n) { tone(n === 1 ? 1175 : 880, 0, 0.16, 'square', 0.18); },                                  // 3·2·1 카운트: 삐 (마지막 1초는 높은 음)
+    unsold: function () {                                                                                          // 유찰: 뿌우~ (내려가는 소리)
+      tone(392, 0, 0.28, 'sawtooth', 0.14, 330); tone(330, 0.28, 0.28, 'sawtooth', 0.14, 262); tone(262, 0.56, 0.6, 'sawtooth', 0.15, 196);
+    },
     sold: function () {                                                                                            // 낙찰: 쾅 + 팡파레
       tone(150, 0, 0.35, 'triangle', 0.5, 60);
       tone(523, 0.12, 0.14, 'triangle', 0.3); tone(659, 0.24, 0.14, 'triangle', 0.3);
@@ -279,8 +282,9 @@
     var c = audio();
     if (c && c.state !== 'running') {
       var h = document.getElementById('soundHint'); h.style.display = 'block';
-      var on = function () { c.resume(); h.style.display = 'none'; };
-      h.onclick = on; document.addEventListener('click', on, { once: true });
+      var on = function () { c.resume().then(function () { if (c.state === 'running') h.style.display = 'none'; }); };
+      h.onclick = on;
+      ['pointerdown', 'keydown', 'click'].forEach(function (ev) { window.addEventListener(ev, on); });
     }
   }, 800);
 
@@ -379,8 +383,11 @@
       st.querySelector('.small').textContent = 'TEAM ' + (data.teams[L.team] || {}).name + '  ·  ' + p.name + '  ·  ' + L.price + '포인트';
       st.className = 'show sold';
     } else {
+      var uk = 'u:' + L.id + ':' + L.at;
+      if (stampReady && soldSfxFor !== uk) SFX.unsold();
+      soldSfxFor = uk;
       st.querySelector('.big').textContent = '유찰';
-      st.querySelector('.small').textContent = p.name + ' 선수는 유찰 순서로 이동합니다';
+      st.querySelector('.small').textContent = p.name + ' 선수는 한 바퀴 뒤에 다시 경매합니다';
       st.className = 'show unsold';
     }
   }
@@ -410,8 +417,9 @@
       if (i < 11) h += '<div class="arrow" style="left:' + (Q_X[i] + 92) + 'px"></div>';
     }
     document.getElementById('qbody').innerHTML = h;
-    var uns = data.order.filter(function (id) { return live.status[id] === 'unsold'; })
-      .map(function (id) { return (data.players[id] || {}).name; });
+    var useq = (live.unsoldSeq || []).filter(function (id) { return live.status[id] === 'unsold'; });
+    data.order.forEach(function (id) { if (live.status[id] === 'unsold' && useq.indexOf(id) < 0) useq.push(id); });
+    var uns = useq.map(function (id) { return (data.players[id] || {}).name; });
     document.getElementById('unsoldList').textContent = uns.length ? '유찰 순서 ▸ ' + uns.join(' · ') : '';
   }
 

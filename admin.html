@@ -122,7 +122,7 @@
       (A.DEMO ? '<span class="badge">체험 모드 (이 브라우저에서만 연동)</span>' : '<span class="badge live">실시간 서버 연결됨</span>') +
       '</header><main>' +
       '<div>' +
-      '<section><h2>방송 화면 미리보기 <small>미리보기 아래 버튼도 클릭해서 쓸 수 있어요</small></h2><div class="preview" id="pv"></div></section>' +
+      '<section><h2>방송 화면 미리보기 <button id="pvSound" style="padding:4px 10px;font-size:13px"></button></h2><div class="preview" id="pv"></div></section>' +
       '<section><h2>경매 진행</h2><div class="pad">' +
       '<div class="stat"><div><div class="lbl">현재 선수</div><div class="v" id="sCur">-</div></div>' +
       '<div><div class="lbl">최고 입찰</div><div class="v num" id="sHigh">-</div></div>' +
@@ -157,8 +157,20 @@
       '<p class="note">체험 모드에서 선수 정보를 다 입력한 뒤 저장 → 실전 방에서 불러오기 하면 다시 입력할 필요가 없습니다.</p></div></section>' +
       '</div></main>';
 
-    var ov = 'overlay.html#room=' + encodeURIComponent(A.ROOM) + '&ctl=1&mute=1';
-    document.getElementById('pv').innerHTML = '<iframe src="' + ov + '"></iframe>';
+    // 미리보기 소리: 기본은 꺼짐 (OBS와 소리가 겹치지 않게). 버튼으로 켜고 끌 수 있음
+    var pvSound = false;
+    try { pvSound = localStorage.getItem('pvSound') === '1'; } catch (e) {}
+    function loadPreview() {
+      var ov = 'overlay.html#room=' + encodeURIComponent(A.ROOM) + '&ctl=1' + (pvSound ? '' : '&mute=1');
+      document.getElementById('pv').innerHTML = '<iframe allow="autoplay" src="' + ov + '"></iframe>';
+      document.getElementById('pvSound').textContent = pvSound ? '🔊 미리보기 소리 켜짐' : '🔇 미리보기 소리 꺼짐 (눌러서 켜기)';
+    }
+    document.getElementById('pvSound').onclick = function () {
+      pvSound = !pvSound;
+      try { localStorage.setItem('pvSound', pvSound ? '1' : '0'); } catch (e) {}
+      loadPreview();
+    };
+    loadPreview();
 
     document.getElementById('bNext').onclick = function () { res(A.Auction.start(data)); };
     document.getElementById('bPause').onclick = function () { res(A.Auction.togglePause(data)); };
