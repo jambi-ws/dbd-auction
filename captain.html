@@ -8,61 +8,105 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@500;600;700;800;900&family=Noto+Sans+KR:wght@500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
-  :root { --bg: #140c2a; --card: #efecff; --dark: #23212a; --tag: #ffdc7c; --red: #ff2828; --accent: #7a45f0; --team: #7a45f0; }
+  :root {
+    --bg: #120b26; --dark: #232129; --head: #16131c; --light: #f0edff; --light2: #e2dcff;
+    --stroke: #5f4e91; --gold: #ddb751; --tag: #ffdc7c; --red1: #ff5f5f; --red2: #ff2929;
+    --gauge: rgba(150, 0, 10, .2); --sub: #5d5875; --team: #7a45f0;
+  }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg) url(assets/bg.jpg) center/cover fixed; color: var(--dark); font-family: 'Noto Sans', 'Noto Sans KR', sans-serif; min-height: 100vh; }
   .wrap { max-width: 560px; margin: 0 auto; padding: 16px; }
-  .num { font-family: 'Noto Sans', 'Noto Sans KR', sans-serif; font-weight: 800; }
-  .card { background: var(--card); margin-bottom: 12px; }
-  .head { background: var(--dark); color: #fff; display: flex; justify-content: space-between; align-items: center; padding: 10px 16px; }
-  .head .t { font-weight: 900; font-size: 18px; }
-  .head .p { color: var(--tag); font-size: 26px; }
-  .roster { display: flex; gap: 10px; padding: 14px 16px 12px; }
-  .rs { flex: 1; text-align: center; font-size: 13px; font-weight: 700; min-width: 0; }
-  .rs .box { aspect-ratio: 1; background: var(--dark); position: relative; overflow: hidden; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 26px; }
-  .rs .box img { width: 100%; height: 100%; object-fit: cover; position: absolute; inset: 0; }
-  .rs .tag { background: var(--tag); font-weight: 800; font-size: 14px; margin-bottom: -2px; position: relative; z-index: 1; }
-  .rs .n { margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .player { display: flex; gap: 14px; padding: 14px 16px; align-items: center; }
-  .player .ph { width: 96px; height: 96px; flex: none; background: var(--dark); overflow: hidden; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 40px; }
-  .player .ph img { width: 100%; height: 100%; object-fit: cover; }
-  .player .nm { font-size: 26px; font-weight: 900; line-height: 1.2; }
-  .player .st { font-size: 15px; color: #5d5875; margin-top: 4px; }
-  .status { display: grid; grid-template-columns: 1fr 1fr; }
-  .status > div { padding: 12px 16px; }
-  .status .lbl { font-size: 13px; font-weight: 700; color: #5d5875; }
-  .status .v { font-size: 30px; line-height: 1.2; }
-  .status .timer { background: var(--red); color: #fff; }
-  .status .timer .lbl { color: #ffe0e0; }
-  .status .timer.urgent { animation: pulse .5s ease infinite alternate; }
-  .bid { padding: 16px; }
+  .num { font-weight: 800; font-variant-numeric: tabular-nums; }
+  .card { background: linear-gradient(180deg, var(--light) 0%, var(--light) 35%, var(--light2) 100%); box-shadow: 0 0 14px rgba(190, 170, 255, .28); margin-bottom: 14px; }
+  .head { background: linear-gradient(90deg, #110d17, var(--head) 40%, #1b1822); color: #fff; display: flex; align-items: stretch; min-height: 40px; }
+  .head .t { flex: 1; font-weight: 700; font-size: 19px; padding: 0 14px; display: flex; align-items: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .head .t i { font-style: normal; width: 10px; height: 10px; border-radius: 50%; background: var(--team); margin-right: 9px; flex: none; }
+  .head .pt { background: var(--gold); color: var(--dark); display: flex; align-items: center; gap: 12px; padding: 0 14px 0 16px; flex: none; }
+  .head .pt .l { font-size: 16px; font-weight: 600; }
+  .head .pt .v { font-size: 24px; font-weight: 800; letter-spacing: -.3px; }
+  .head .pt .v.flash { animation: flash .9s ease; }
+
+  /* 사진 칸 공통: 보라 테두리 + 티어 슬로건 */
+  .box { background: var(--dark); box-shadow: inset 0 0 0 3px var(--stroke); position: relative; overflow: hidden; aspect-ratio: 1; }
+  .box img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+  .box::after { content: ''; position: absolute; inset: 0; box-shadow: inset 0 0 0 3px var(--stroke); pointer-events: none; z-index: 2; }
+  .box img.tier { inset: auto; left: 3px; top: 16.4%; width: 24.2%; height: auto; object-fit: contain; z-index: 1; filter: drop-shadow(0 1px 2px rgba(0,0,0,.35)); }
+  .initial { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 900; font-size: 26px; }
+
+  /* 내 팀 */
+  .roster { display: flex; gap: 10px; padding: 14px 14px 12px; }
+  .rs { flex: 1; text-align: center; min-width: 0; }
+  .rs .tag { background: var(--tag); font-weight: 800; font-size: 14px; height: 21px; line-height: 21px; width: 82%; margin: 0 auto -2px; position: relative; z-index: 3; }
+  .rs .n { margin-top: 5px; font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rs.cap .n { font-weight: 800; }
+
+  /* 현재 선수 (방송 화면과 같은 구성) */
+  .player { padding: 16px 14px 14px; }
+  .pgrid { display: grid; grid-template-columns: 38% 1fr; gap: 12px; align-items: start; }
+  .pleft .box .initial { font-size: 44px; }
+  .bar { background: var(--dark); box-shadow: inset 0 0 0 3px var(--stroke); color: #fff; font-weight: 800; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pname { margin-top: 8px; height: 38px; line-height: 38px; font-size: 18px; padding: 0 8px; }
+  .most { height: 34px; line-height: 34px; font-size: 16px; color: #f2c94c; letter-spacing: .3px; }
+  .kills { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 10px 8% 0; }
+  .intro { margin-top: 10px; background: var(--dark); box-shadow: inset 0 0 0 3px var(--stroke); color: #fff; font-weight: 700; text-align: center;
+    height: 92px; padding: 6px 14px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  .introTxt { max-width: 100%; max-height: 100%; white-space: pre-wrap; word-break: keep-all; overflow-wrap: anywhere; }
+  .pstatus { margin-top: 12px; text-align: center; font-size: 15px; font-weight: 700; color: var(--sub); }
+  .pstatus.sold { color: var(--dark); } .pstatus.sold b { background: var(--tag); padding: 1px 8px; }
+  .pstatus.unsold { color: #d62b2b; }
+  .idle { padding: 28px 16px; text-align: center; }
+  .idle .nm { font-size: 24px; font-weight: 900; color: var(--stroke); }
+  .idle .st { font-size: 14px; color: var(--sub); margin-top: 6px; }
+
+  /* 최고 입찰 + 타이머 */
+  .status { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+  .status > div { padding: 10px 14px; min-height: 96px; display: flex; flex-direction: column; justify-content: center; }
+  .lbl { font-size: 13px; font-weight: 700; color: var(--sub); }
+  .status .v { font-size: 30px; line-height: 1.25; }
+  #highBox.me-high { background: linear-gradient(180deg, #fff6d6, #ffe7a0); box-shadow: 0 0 0 3px var(--tag), 0 0 14px rgba(255, 220, 124, .45); }
+  .timer { position: relative; overflow: hidden; border: 2px solid var(--light); background: linear-gradient(90deg, var(--red1), var(--red2)); color: #fff; text-align: center; align-items: center; }
+  .timer .lbl { color: #ffe3e3; position: relative; }
+  .timer .v { font-size: 40px; font-weight: 700; letter-spacing: 1px; position: relative; }
+  .timer .v.small { font-size: 22px; font-weight: 800; letter-spacing: 0; }
+  #gauge { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--gauge); }
+  .timer.urgent .v { animation: pulse .5s ease infinite alternate; }
+
+  /* 입찰 */
+  .bid { padding: 14px; }
   .quick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 10px; }
-  .quick button { padding: 12px 0; font-size: 17px; font-weight: 900; border: 2px solid var(--dark); background: #fff; color: var(--dark); cursor: pointer; font-family: inherit; }
+  .quick button { padding: 11px 0; font-size: 17px; font-weight: 800; border: 0; background: var(--dark); color: #fff; box-shadow: inset 0 0 0 3px var(--stroke); cursor: pointer; font-family: inherit; }
   .quick button:active { transform: scale(.96); }
   .row { display: flex; gap: 8px; }
-  input[type=number] { flex: 1; min-width: 0; font-size: 28px; padding: 10px 12px; border: 2px solid var(--dark); font-weight: 800; background: #fff; color: var(--dark); }
-  .go { flex: none; padding: 0 26px; font-size: 22px; font-weight: 900; color: #fff; background: var(--accent); border: 0; cursor: pointer; font-family: inherit; }
-  .go:disabled { background: #9e99b5; cursor: not-allowed; }
+  input[type=number] { flex: 1; min-width: 0; font-size: 28px; padding: 9px 12px; border: 3px solid var(--stroke); font-weight: 800; background: #fff; color: var(--dark); font-family: inherit; outline: none; }
+  input[type=number]:focus { border-color: var(--gold); }
+  .go { flex: none; padding: 0 26px; font-size: 22px; font-weight: 900; color: var(--dark); background: var(--gold); border: 0; cursor: pointer; font-family: inherit; }
+  .go:disabled { background: #b9b4cc; color: #6d6884; cursor: not-allowed; }
   .go:not(:disabled):active { transform: scale(.97); }
-  .hint { font-size: 14px; color: #5d5875; margin-top: 8px; min-height: 20px; }
-  .msg { font-size: 16px; font-weight: 700; margin-top: 8px; min-height: 24px; }
+  .hint { font-size: 14px; color: var(--sub); margin-top: 8px; min-height: 20px; font-weight: 600; }
+  .msg { font-size: 16px; font-weight: 700; margin-top: 6px; min-height: 22px; }
   .msg.err { color: #c4001d; } .msg.ok { color: #138a3a; }
+
+  /* 기록 / 팀 포인트 */
   .log { padding: 10px 16px; max-height: 190px; overflow: auto; }
-  .log .l { font-size: 15px; font-weight: 700; line-height: 1.6; }
-  .log .empty { color: #8a84a3; font-size: 14px; }
-  .others { display: grid; grid-template-columns: repeat(4, 1fr); text-align: center; padding: 10px 6px; }
-  .others div { font-size: 13px; font-weight: 700; padding: 0 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .others .v { font-size: 20px; }
-  .me-high { background: #d9ffe5 !important; }
+  .log .l { font-size: 16px; font-weight: 600; line-height: 1.6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .log .l.top { font-weight: 800; }
+  .log .empty { color: #8a84a3; font-size: 15px; font-weight: 700; text-align: center; padding: 8px 0; }
+  .others { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 12px; }
+  .others > div { background: #fff; border-top: 4px solid; padding: 6px 2px 4px; text-align: center; min-width: 0; }
+  .others .tn { font-size: 13px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 2px; }
+  .others .v { font-size: 19px; color: var(--dark); }
+  .others > div.me { box-shadow: 0 0 0 2px var(--gold); }
   .banner { color: #fff; text-align: center; padding: 6px; font-size: 13px; }
-  .error-page { background: var(--card); padding: 24px; font-size: 17px; line-height: 1.6; }
+  .error-page { background: var(--light); padding: 24px; font-size: 17px; line-height: 1.6; }
   @keyframes pulse { from { filter: brightness(1); } to { filter: brightness(1.3); } }
+  @keyframes flash { 0% { filter: brightness(1.6); } 100% { filter: none; } }
+  @media (max-width: 380px) { .head .pt .l { display: none; } .timer .v { font-size: 34px; } }
 </style>
 </head>
 <body>
 <div class="wrap" id="app"><div class="error-page">불러오는 중…</div></div>
-<script src="config.js?v=31"></script>
-<script src="common.js?v=31"></script>
+<script src="config.js?v=32"></script>
+<script src="common.js?v=32"></script>
 <script>
 (function () {
   var A = App, esc = A.esc;
@@ -73,16 +117,38 @@
   function fail(msg) { app.innerHTML = '<div class="error-page">' + msg + '</div>'; }
   if (!A.ROOM || A.TEAM_IDS.indexOf(team) < 0) { fail('링크가 올바르지 않습니다.<br>관리자에게 받은 <b>팀장 전용 링크</b>로 다시 들어와 주세요.'); return; }
 
-  function pic(src, name) { return src ? '<img src="' + esc(src) + '" alt="">' : esc((name || '?').slice(0, 1)); }
+  function pic(src, name) {
+    if (src) return '<img src="' + esc(src) + '" alt="">';
+    return name ? '<div class="initial">' + esc(name.slice(0, 1)) + '</div>' : '';
+  }
+  // 티어 슬로건 (방송 화면과 동일)
+  function tierImg(p) {
+    var t = p && String(p.tier || '').toUpperCase();
+    return (t === 'A' || t === 'B' || t === 'C') ? '<img class="tier" src="assets/tier_' + t + '.png" alt="' + t + '">' : '';
+  }
+  // 자기소개가 길면 칸에 다 들어갈 때까지 글자 크기를 줄임
+  function fitIntro() {
+    var box = document.querySelector('.intro'), t = document.querySelector('.introTxt');
+    if (!box || !t) return;
+    var maxH = box.clientHeight - 12, maxW = box.clientWidth - 28;
+    for (var fs = 16; fs >= 10; fs -= 0.5) {
+      t.style.fontSize = fs + 'px';
+      t.style.lineHeight = fs <= 12.5 ? '1.25' : '1.35';
+      if (t.scrollHeight <= maxH && t.scrollWidth <= maxW) break;
+    }
+  }
+  window.addEventListener('resize', fitIntro);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitIntro);
+  var playerSig = null, lastPts = null;
 
   function build() {
     built = true;
     app.innerHTML =
       (A.DEMO ? '<div class="banner">체험 모드 · 같은 브라우저의 방송 화면과 연동됩니다</div>' : '') +
-      '<div class="card"><div class="head"><span class="t" id="tn"></span><span class="p num" id="mypts"></span></div><div class="roster" id="roster"></div></div>' +
+      '<div class="card"><div class="head"><span class="t"><i></i><span id="tn"></span></span><span class="pt"><span class="l">POINT</span><span class="v num" id="mypts"></span></span></div><div class="roster" id="roster"></div></div>' +
       '<div class="card"><div class="player" id="player"></div></div>' +
-      '<div class="card status"><div id="highBox"><div class="lbl">현재 최고 입찰</div><div class="v num" id="high">-</div><div class="lbl" id="highWho">&nbsp;</div></div>' +
-      '<div class="timer" id="timerBox"><div class="lbl">남은 시간</div><div class="v num" id="timer">--.--</div><div class="lbl" id="phase">&nbsp;</div></div></div>' +
+      '<div class="status"><div class="card" id="highBox"><div class="lbl">현재 최고 입찰</div><div class="v num" id="high">-</div><div class="lbl" id="highWho">&nbsp;</div></div>' +
+      '<div class="timer" id="timerBox"><div id="gauge"></div><div class="lbl">남은 시간</div><div class="v num" id="timer">--:--</div><div class="lbl" id="phase">&nbsp;</div></div></div>' +
       '<div class="card bid"><div class="quick">' +
       '<button data-add="5">+5</button><button data-add="10">+10</button><button data-add="50">+50</button><button data-add="100">+100</button></div>' +
       '<div class="row"><input type="number" id="amt" inputmode="numeric" placeholder="포인트" min="0"><button class="go" id="go">입찰</button></div>' +
@@ -121,21 +187,41 @@
     if (!built) build();
     document.documentElement.style.setProperty('--team', A.TEAM_COLORS[team]);
     document.getElementById('tn').textContent = 'TEAM ' + tm.name;
-    document.getElementById('mypts').textContent = live.points[team] + 'p';
+    var mp = document.getElementById('mypts');
+    if (mp.textContent !== live.points[team] + 'p') {
+      mp.textContent = live.points[team] + 'p';
+      if (lastPts !== null) { mp.classList.remove('flash'); void mp.offsetWidth; mp.classList.add('flash'); }
+      lastPts = live.points[team];
+    }
     // 내 팀
-    var rh = '<div class="rs"><div class="tag" style="visibility:hidden">-</div><div class="box">' + pic(tm.photo, tm.captain) + '</div><div class="n">' + esc(tm.captain) + '</div></div>';
+    var rh = '<div class="rs cap"><div class="tag" style="visibility:hidden">-</div><div class="box">' + pic(tm.photo, tm.captain) + '</div><div class="n">' + esc(tm.captain) + '</div></div>';
     for (var k = 0; k < data.settings.perTeam; k++) {
       var r = live.rosters[team][k], p = r && data.players[r.id];
-      rh += '<div class="rs"><div class="tag" style="' + (r ? '' : 'visibility:hidden') + '">' + (r ? r.price + 'p' : '-') + '</div><div class="box">' + (r ? pic(p && p.photo, p && p.name) : '') + '</div><div class="n">' + (p ? esc(p.name) : '&nbsp;') + '</div></div>';
+      rh += '<div class="rs"><div class="tag" style="' + (r ? '' : 'visibility:hidden') + '">' + (r ? r.price + 'p' : '-') + '</div><div class="box">' + (r ? pic(p && p.photo, p && p.name) + tierImg(p) : '') + '</div><div class="n">' + (p ? esc(p.name) : '&nbsp;') + '</div></div>';
     }
     document.getElementById('roster').innerHTML = rh;
     // 현재 선수
     var cp = live.cur && data.players[live.cur];
-    var stTxt = { idle: '다음 선수를 기다리는 중', open: '경매 진행 중', paused: '일시정지', result: '' }[live.phase] || '';
-    if (live.phase === 'result' && live.last) stTxt = live.last.type === 'sold' ? '낙찰: TEAM ' + (data.teams[live.last.team] || {}).name + ' (' + live.last.price + 'p)' : '유찰되었습니다';
-    document.getElementById('player').innerHTML = cp
-      ? '<div class="ph">' + pic(cp.photo, cp.name) + '</div><div><div class="nm">' + esc(cp.name) + '</div><div class="st">' + esc(stTxt) + '</div></div>'
-      : '<div><div class="nm">경매 준비 중</div><div class="st">관리자가 경매를 시작하면 여기에 선수가 표시됩니다.</div></div>';
+    var stTxt = { idle: '다음 선수를 기다리는 중', open: '경매 진행 중', paused: '일시정지', result: '' }[live.phase] || '', stCls = '';
+    if (live.phase === 'result' && live.last) {
+      if (live.last.type === 'sold') { stTxt = '낙찰 · TEAM ' + esc((data.teams[live.last.team] || {}).name) + ' <b>' + live.last.price + 'p</b>'; stCls = ' sold'; }
+      else { stTxt = '유찰되었습니다'; stCls = ' unsold'; }
+    } else stTxt = esc(stTxt);
+    var pl = document.getElementById('player');
+    var sig = cp ? [live.cur, cp.name, cp.photo.length, cp.tier, cp.intro, cp.killers.map(function (k) { return k.length; }).join(',')].join('|') : 'none';
+    if (sig !== playerSig) {
+      playerSig = sig;
+      pl.innerHTML = cp
+        ? '<div class="pgrid"><div class="pleft"><div class="box">' + pic(cp.photo, cp.name) + tierImg(cp) + '</div><div class="bar pname">' + esc(cp.name) + '</div></div>' +
+          '<div class="pright"><div class="bar most">MOST PICK</div><div class="kills">' +
+          [0, 1, 2].map(function (k) { return '<div class="box">' + (cp.killers[k] ? '<img src="' + esc(cp.killers[k]) + '" alt="">' : '') + '</div>'; }).join('') +
+          '</div><div class="intro"><div class="introTxt">' + esc(cp.intro) + '</div></div></div></div>' +
+          '<div class="pstatus" id="pst"></div>'
+        : '<div class="idle"><div class="nm">경매 준비 중</div><div class="st">관리자가 경매를 시작하면 여기에 선수가 표시됩니다.</div></div>';
+      fitIntro();
+    }
+    var pst = document.getElementById('pst');
+    if (pst) { pst.innerHTML = stTxt; pst.className = 'pstatus' + stCls; }
     // 최고 입찰
     var hb = document.getElementById('highBox');
     if (live.high) {
@@ -159,24 +245,33 @@
     document.getElementById('hint').textContent = hint;
     // 로그
     var lg = live.log.slice().reverse();
-    document.getElementById('log').innerHTML = lg.length ? lg.map(function (e) {
-      return '<div class="l" style="color:' + A.TEAM_COLORS[e.team] + '">' + esc((data.teams[e.team] || {}).name) + ' 팀장 - ' + e.amount + '포인트</div>';
+    document.getElementById('log').innerHTML = lg.length ? lg.map(function (e, i) {
+      return '<div class="l' + (i === 0 ? ' top' : '') + '" style="color:' + A.TEAM_COLORS[e.team] + '">' + esc((data.teams[e.team] || {}).name) + ' 팀장 - ' + e.amount + '포인트</div>';
     }).join('') : '<div class="empty">아직 입찰이 없습니다.</div>';
     // 다른 팀
     document.getElementById('others').innerHTML = A.TEAM_IDS.map(function (t) {
-      return '<div style="color:' + A.TEAM_COLORS[t] + '">' + esc(data.teams[t].name) + '<div class="v num">' + live.points[t] + 'p</div></div>';
+      return '<div class="' + (t === team ? 'me' : '') + '" style="border-color:' + A.TEAM_COLORS[t] + '"><div class="tn" style="color:' + A.TEAM_COLORS[t] + '">' + esc(data.teams[t].name) + '</div><div class="v num">' + live.points[t] + 'p</div></div>';
     }).join('');
   }
 
+  var GAUGE_FROM_SEC = 3;
   function tick() {
     if (live && data && built) {
       var el = document.getElementById('timer');
-      var ms = A.remainingMs(live), txt;
-      if (live.phase === 'open') { txt = live.endsAt ? A.fmtTime(ms) : '첫 입찰 대기'; if (live.endsAt && ms <= 0) A.Auction.finalizeIfExpired(data); }
+      var ms = A.remainingMs(live), txt, g = 0;
+      if (live.phase === 'open') {
+        txt = live.endsAt ? A.fmtTime(ms) : '첫 입찰 대기';
+        if (live.endsAt) {
+          if (ms <= GAUGE_FROM_SEC * 1000) g = ms / (Math.min(GAUGE_FROM_SEC, data.settings.timerSec) * 1000);
+          if (ms <= 0) A.Auction.finalizeIfExpired(data);
+        }
+      }
       else if (live.phase === 'paused') txt = '일시정지';
-      else txt = '--.--';
+      else txt = '--:--';
       if (el.textContent !== txt) el.textContent = txt;
-      document.getElementById('timerBox').classList.toggle('urgent', live.phase === 'open' && live.endsAt && ms < 5000);
+      el.classList.toggle('small', !/^[\d:.-]+$/.test(txt));
+      document.getElementById('gauge').style.width = (Math.max(0, Math.min(1, g)) * 100) + '%';
+      document.getElementById('timerBox').classList.toggle('urgent', live.phase === 'open' && !!live.endsAt && ms < 3000);
     }
     requestAnimationFrame(tick);
   }
