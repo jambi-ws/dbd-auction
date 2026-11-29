@@ -192,8 +192,8 @@
   <div id="err"></div>
 </div>
 
-<script src="config.js"></script>
-<script src="common.js"></script>
+<script src="config.js?v=26"></script>
+<script src="common.js?v=26"></script>
 <script>
 (function () {
   // ===== 쉽게 바꿀 수 있는 설정 =====
@@ -400,7 +400,7 @@
   // 처음 '순서 섞기'를 하기 전에는 프로필을 숨기고, 섞으면 왼쪽부터 한 명씩 효과음과 함께 등장
   var REVEAL_GAP = 350;          // 한 명씩 나오는 간격 (ms)
   var revealShown = 12, revealKey = null, revealTimer = null, popIndex = -1;
-  function queueRevealed() { return live.shuffleAt || live.cur || Object.keys(live.status).length; }
+  function queueRevealed() { return !!live.shuffleAt; } // '순서 섞기'를 눌러야만 공개 (경매 시작으로는 공개되지 않음)
   function checkReveal() {
     var key = live.shuffleAt || 0;
     if (revealKey === null) { revealKey = key; revealShown = queueRevealed() ? 12 : 0; return; } // 처음 열었을 때는 연출 없이

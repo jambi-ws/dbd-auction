@@ -80,8 +80,8 @@
 <input type="file" id="importFile" accept=".json,application/json" style="display:none">
 <div class="toast" id="toast"></div>
 
-<script src="config.js"></script>
-<script src="common.js"></script>
+<script src="config.js?v=26"></script>
+<script src="common.js?v=26"></script>
 <script>
 (function () {
   var A = App, esc = A.esc, DB = A.DB;
@@ -191,8 +191,10 @@
       var done = data.order.filter(function (id) { return live.status[id] || id === live.cur; });
       var rest = data.order.filter(function (id) { return done.indexOf(id) < 0; });
       for (var i = rest.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var x = rest[i]; rest[i] = rest[j]; rest[j] = x; }
+      if (!A.Auction.markShuffled) return toast('새 버전 파일이 아직 적용되지 않았어요. Ctrl + F5로 새로고침해 주세요.', true);
       DB.set('data/order', done.concat(rest)).then(function () { return A.Auction.markShuffled(data); })
-        .then(function () { toast('순서를 섞었습니다. 방송 화면에 한 명씩 등장해요.'); });
+        .then(function () { toast('순서를 섞었습니다. 방송 화면에 한 명씩 등장해요.'); })
+        .catch(function (e) { toast('순서 섞기 실패: ' + e.message, true); });
     };
     document.getElementById('addP').onclick = function () {
       var n = 1, id;
