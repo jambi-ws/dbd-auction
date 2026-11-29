@@ -80,8 +80,8 @@
 <input type="file" id="importFile" accept=".json,application/json" style="display:none">
 <div class="toast" id="toast"></div>
 
-<script src="config.js?v=26"></script>
-<script src="common.js?v=26"></script>
+<script src="config.js?v=27"></script>
+<script src="common.js?v=27"></script>
 <script>
 (function () {
   var A = App, esc = A.esc, DB = A.DB;
@@ -127,6 +127,12 @@
       '<div class="stat"><div><div class="lbl">현재 선수</div><div class="v" id="sCur">-</div></div>' +
       '<div><div class="lbl">최고 입찰</div><div class="v num" id="sHigh">-</div></div>' +
       '<div class="timer"><div class="lbl">남은 시간</div><div class="v num" id="sTime">--.--</div></div></div>' +
+      '<div class="row" style="margin-bottom:10px;padding:10px;background:#f6f2ff;border:1px dashed #b9a8ec">' +
+      '<b style="margin-right:4px">경매 순서 공개</b>' +
+      '<button id="bShuf">🎲 순서 섞기</button>' +
+      '<button class="primary" id="bReveal">🎰 다음 1명 공개</button>' +
+      '<button id="bRevealAll">전체 한 번에 공개</button>' +
+      '<span class="note" id="revInfo"></span></div>' +
       '<div class="ctl">' +
       '<button class="primary big wide" id="bNext">▶ 다음 선수 경매 시작</button>' +
       '<button class="big" id="bPause">⏸ 일시정지</button>' +
@@ -186,6 +192,9 @@
       var t = document.getElementById('mTeam').value, v = document.getElementById('mAmt').value;
       res(A.Auction.bid(data, t, v)).then(function (r) { if (r && r.ok) { document.getElementById('mAmt').value = ''; toast('대리 입찰 완료'); } });
     };
+    document.getElementById('bShuf').onclick = function () { document.getElementById('shuffle').click(); };
+    document.getElementById('bReveal').onclick = function () { res(A.Auction.revealNext(data)); };
+    document.getElementById('bRevealAll').onclick = function () { res(A.Auction.revealNext(data, true)); };
     document.getElementById('shuffle').onclick = function () {
       if (!confirm('아직 경매하지 않은 선수들의 순서를 무작위로 섞을까요?')) return;
       var done = data.order.filter(function (id) { return live.status[id] || id === live.cur; });
@@ -193,7 +202,7 @@
       for (var i = rest.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var x = rest[i]; rest[i] = rest[j]; rest[j] = x; }
       if (!A.Auction.markShuffled) return toast('새 버전 파일이 아직 적용되지 않았어요. Ctrl + F5로 새로고침해 주세요.', true);
       DB.set('data/order', done.concat(rest)).then(function () { return A.Auction.markShuffled(data); })
-        .then(function () { toast('순서를 섞었습니다. 방송 화면에 한 명씩 등장해요.'); })
+        .then(function () { toast('순서를 섞었습니다. "다음 1명 공개"를 누를 때마다 방송 화면에 한 명씩 등장해요.'); })
         .catch(function (e) { toast('순서 섞기 실패: ' + e.message, true); });
     };
     document.getElementById('addP').onclick = function () {
@@ -417,6 +426,10 @@
     document.getElementById('sCur').textContent = cp ? cp.name + (live.phase === 'result' ? (live.last && live.last.type === 'sold' ? ' (낙찰)' : ' (유찰)') : '') : '-';
     document.getElementById('sHigh').textContent = live.high ? live.high.amount + 'p · ' + (data.teams[live.high.team] || {}).name : '-';
     document.getElementById('bPause').textContent = live.phase === 'paused' ? '▶ 재개' : '⏸ 일시정지';
+    var rc = live.shuffleAt ? Math.min(live.revealCount || 0, data.order.length) : 0;
+    document.getElementById('revInfo').textContent = live.shuffleAt ? '공개 ' + rc + ' / ' + data.order.length + '명' : '아직 섞지 않음 (방송 화면의 순서 칸은 비어 있어요)';
+    document.getElementById('bReveal').disabled = !live.shuffleAt || rc >= data.order.length;
+    document.getElementById('bRevealAll').disabled = !live.shuffleAt || rc >= data.order.length;
     var mt = document.getElementById('mTeam'), mk = mt.value;
     mt.innerHTML = A.TEAM_IDS.map(function (t) { return '<option value="' + t + '">' + esc(data.teams[t].name) + '</option>'; }).join(''); if (mk) mt.value = mk;
     document.getElementById('mlog').innerHTML = live.log.slice().reverse().map(function (e) {

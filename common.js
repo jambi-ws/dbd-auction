@@ -216,6 +216,7 @@
     l.hist = toArr(l.hist);
     l.unsoldSeq = toArr(l.unsoldSeq);
     l.shuffleAt = l.shuffleAt || 0;
+    if (l.revealCount == null) l.revealCount = l.shuffleAt ? 999 : 0;
     l.v = l.v || 0;
     return l;
   }
@@ -426,9 +427,23 @@
     markShuffled: function (data) {
       return DB.tx('live', function (l) {
         l = normLive(l, data);
-        l.shuffleAt = DB.now(); l.v++;
+        l.shuffleAt = DB.now(); l.revealCount = 0; l.v++;
         return l;
       });
+    },
+
+    // 경매 순서 한 명 공개 (all=true 이면 전부 공개)
+    revealNext: function (data, all) {
+      var err = null;
+      return DB.tx('live', function (l) {
+        err = null;
+        l = normLive(l, data);
+        if (!l.shuffleAt) { err = '먼저 "순서 섞기"를 눌러 주세요.'; return; }
+        if (l.revealCount >= data.order.length) { err = '모든 순서를 공개했습니다.'; return; }
+        l.revealCount = all ? data.order.length : l.revealCount + 1;
+        l.v++;
+        return l;
+      }).then(function (r) { return { ok: r.committed, err: err, value: r.value }; });
     },
 
     resetAll: function (data) {

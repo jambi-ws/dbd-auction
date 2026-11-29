@@ -138,6 +138,7 @@
   .q { top: 10px; width: 64px; height: 64px; }
   .q .initial { font-size: 26px; }
   .qn { position: absolute; top: 76px; width: 124px; text-align: center; font-size: 13px; font-weight: 700; line-height: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .q.spinning { box-shadow: 0 0 0 4px #fff, 0 0 20px 6px rgba(160, 120, 255, .9); z-index: 3; }
   .q.pop { animation: qpop .45s cubic-bezier(.2, 1.7, .4, 1); }
   @keyframes qpop { from { transform: scale(.2) rotate(-12deg); opacity: 0; } to { transform: scale(1); opacity: 1; } }
   .q.cur { box-shadow: 0 0 0 4px var(--tag), 0 0 18px 4px rgba(255, 210, 90, .9); transform: scale(1.08); z-index: 2; }
@@ -192,8 +193,8 @@
   <div id="err"></div>
 </div>
 
-<script src="config.js?v=26"></script>
-<script src="common.js?v=26"></script>
+<script src="config.js?v=27"></script>
+<script src="common.js?v=27"></script>
 <script>
 (function () {
   // ===== 쉽게 바꿀 수 있는 설정 =====
@@ -270,6 +271,8 @@
     bid: function () { tone(988, 0, 0.12, 'triangle', 0.35); tone(1319, 0.07, 0.22, 'triangle', 0.35); },          // 입찰: 띠링
     next: function () { tone(523, 0, 0.16, 'sine', 0.3); tone(659, 0.1, 0.16, 'sine', 0.3); tone(784, 0.2, 0.3, 'sine', 0.32); }, // 다음 선수: 도미솔
     tick: function (n) { tone(n === 1 ? 1175 : 880, 0, 0.16, 'square', 0.18); },                                  // 3·2·1 카운트: 삐 (마지막 1초는 높은 음)
+    spinTick: function (k) { tone(1400 + (k % 2) * 200, 0, 0.035, 'square', 0.07); },                     // 룰렛 도는 소리: 틱틱틱
+    land: function () { tone(784, 0, 0.12, 'triangle', 0.32); tone(1175, 0.08, 0.16, 'triangle', 0.32); tone(1568, 0.16, 0.35, 'sine', 0.25); }, // 결정: 따단!
     reveal: function (n) { tone(600 + n * 45, 0, 0.09, 'triangle', 0.28); tone(1200 + n * 90, 0.04, 0.12, 'sine', 0.12); }, // 순서 공개: 뿅 (점점 높아짐)
     unsold: function () {                                                                                          // 유찰: 뿌우~ (내려가는 소리)
       tone(392, 0, 0.28, 'sawtooth', 0.14, 330); tone(330, 0.28, 0.28, 'sawtooth', 0.14, 262); tone(262, 0.56, 0.6, 'sawtooth', 0.15, 196);
@@ -397,25 +400,51 @@
 
   // ---------- 경매 순서 ----------
   // ---------- 순서 공개 연출 ----------
-  // 처음 '순서 섞기'를 하기 전에는 프로필을 숨기고, 섞으면 왼쪽부터 한 명씩 효과음과 함께 등장
-  var REVEAL_GAP = 350;          // 한 명씩 나오는 간격 (ms)
-  var revealShown = 12, revealKey = null, revealTimer = null, popIndex = -1;
-  function queueRevealed() { return !!live.shuffleAt; } // '순서 섞기'를 눌러야만 공개 (경매 시작으로는 공개되지 않음)
+  // '순서 섞기' 후 관리자가 '순서 공개'를 누를 때마다 한 칸씩 룰렛처럼 돌다가 결정됨
+  var SPIN_MS = 2600;            // 룰렛이 도는 시간 (ms)
+  var shownCount = 0, revealInit = false, spin = null, popIndex = -1;
+  function revealTarget() { return live.shuffleAt ? Math.min(live.revealCount || 0, data.order.length) : 0; }
   function checkReveal() {
-    var key = live.shuffleAt || 0;
-    if (revealKey === null) { revealKey = key; revealShown = queueRevealed() ? 12 : 0; return; } // 처음 열었을 때는 연출 없이
-    if (key && key !== revealKey) {
-      revealKey = key;
-      clearInterval(revealTimer);
-      revealShown = 0;
-      revealTimer = setInterval(function () {
-        revealShown++; popIndex = revealShown - 1;
-        SFX.reveal(revealShown);
-        renderQueue();
-        if (revealShown >= 12) { clearInterval(revealTimer); popIndex = -1; }
-      }, REVEAL_GAP);
-    } else if (!key && !queueRevealed()) { revealKey = 0; revealShown = 0; }
-    else if (!revealTimer || revealShown >= 12) { revealShown = queueRevealed() ? 12 : 0; }
+    var target = revealTarget();
+    if (!revealInit) { revealInit = true; shownCount = target; return; }   // 처음 열었을 때는 연출 없이
+    if (target < shownCount || target > shownCount + 1) {                 // 섞기 다시 함 / 전체 공개 / 되돌리기
+      if (spin) { clearTimeout(spin.t); spin = null; }
+      shownCount = target; return;
+    }
+    if (target === shownCount + 1 && !spin) startSpin(shownCount);
+  }
+  function startSpin(idx) {
+    // 아직 공개되지 않은 선수들 사진이 빠르게 돌다가 점점 느려지며 멈춤
+    var pool = data.order.slice(idx);
+    if (pool.length < 2) pool = data.order.slice();
+    var final = data.order[idx];
+    var t0 = performance.now(), k = 0;
+    spin = { idx: idx, show: pool[0] };
+    function step() {
+      if (!spin) return;
+      var el = performance.now() - t0;
+      if (el >= SPIN_MS) {
+        spin = null; shownCount = idx + 1; popIndex = idx;
+        SFX.land(); renderQueue();
+        setTimeout(function () { popIndex = -1; }, 600);
+        return;
+      }
+      var pick;
+      do { pick = pool[Math.floor(Math.random() * pool.length)]; } while (pool.length > 1 && pick === spin.show);
+      spin.show = pick; k++;
+      SFX.spinTick(k);
+      paintSpin();
+      var prog = el / SPIN_MS;
+      spin.t = setTimeout(step, 45 + Math.pow(prog, 2.2) * 330);   // 점점 느려짐
+    }
+    renderQueue();
+    step();
+  }
+  function paintSpin() {
+    var box = document.getElementById('spinBox'); if (!box || !spin) return;
+    var p = data.players[spin.show] || { name: '?' };
+    box.innerHTML = img(p.photo, p.name);
+    var nm = document.getElementById('spinName'); if (nm) nm.textContent = p.name;
   }
 
   function renderQueue() {
@@ -427,8 +456,14 @@
     }
     var teamOf = {};
     A.TEAM_IDS.forEach(function (t) { live.rosters[t].forEach(function (r) { teamOf[r.id] = t; }); });
+    var off = data.order.indexOf(ids[0]); if (off < 0) off = 0;
     for (var i = 0; i < 12; i++) {
-      var id = i < revealShown ? ids[i] : null;
+      if (spin && off + i === spin.idx) {
+        h += '<div class="box q spinning" id="spinBox" style="left:' + Q_X[i] + 'px"></div><div class="qn" id="spinName" style="left:' + (Q_X[i] - 30) + 'px"></div>';
+        if (i < 11) h += '<div class="arrow" style="left:' + (Q_X[i] + 92) + 'px"></div>';
+        continue;
+      }
+      var id = off + i < shownCount ? ids[i] : null;
       if (!id) { h += '<div class="box q" style="left:' + Q_X[i] + 'px"></div>'; }
       else {
         var p = data.players[id] || { name: '?' };
@@ -442,6 +477,7 @@
       if (i < 11) h += '<div class="arrow" style="left:' + (Q_X[i] + 92) + 'px"></div>';
     }
     document.getElementById('qbody').innerHTML = h;
+    paintSpin();
     var useq = (live.unsoldSeq || []).filter(function (id) { return live.status[id] === 'unsold'; });
     data.order.forEach(function (id) { if (live.status[id] === 'unsold' && useq.indexOf(id) < 0) useq.push(id); });
     var uns = useq.map(function (id) { return (data.players[id] || {}).name; });
