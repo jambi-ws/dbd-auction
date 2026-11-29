@@ -80,8 +80,8 @@
 <input type="file" id="importFile" accept=".json,application/json" style="display:none">
 <div class="toast" id="toast"></div>
 
-<script src="config.js?v=27"></script>
-<script src="common.js?v=27"></script>
+<script src="config.js?v=29"></script>
+<script src="common.js?v=29"></script>
 <script>
 (function () {
   var A = App, esc = A.esc, DB = A.DB;
@@ -290,7 +290,8 @@
       var p = data.players[id];
       ph += '<tr data-row="' + id + '"><td class="ord">' + (i + 1) + '</td>' +
         '<td style="width:76px">' + thumb('players/' + id + '/photo', p.photo, '프로필 사진', 360) + '</td>' +
-        '<td><input type="text" class="nameIn" data-path="players/' + id + '/name" placeholder="이름">' +
+        '<td><div class="row" style="flex-wrap:nowrap"><input type="text" class="nameIn" data-path="players/' + id + '/name" placeholder="이름">' +
+        '<select data-path="players/' + id + '/tier" title="티어" style="width:92px;flex:none"><option value="">티어 없음</option><option value="A">A 티어</option><option value="B">B 티어</option><option value="C">C 티어</option></select></div>' +
         '<div class="killers">' + [0, 1, 2].map(function (k) { return thumb('players/' + id + '/killers/' + k, p.killers[k], '킬러' + (k + 1), 160, true); }).join('') +
         '<span id="st-' + id + '"></span></div>' +
         '<textarea data-path="players/' + id + '/intro" placeholder="자기소개" style="margin-top:6px"></textarea></td>' +

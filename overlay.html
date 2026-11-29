@@ -36,6 +36,8 @@
   .box { background: var(--dark); box-shadow: inset 0 0 0 3px var(--stroke); position: absolute; overflow: hidden; }
   .box img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
   .box::after { content: ''; position: absolute; inset: 0; box-shadow: inset 0 0 0 3px var(--stroke); pointer-events: none; }
+  .box img.tier { position: absolute; inset: auto; left: calc(3px + 3%); top: 16.4%; width: 24.2%; height: auto; object-fit: contain; z-index: 1; filter: drop-shadow(0 1px 2px rgba(0,0,0,.35)); }
+  .q img.tier { width: 30%; left: calc(3px + 2%); top: 14%; }
   .initial { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 900; font-size: 40px; }
 
   /* ---------- 팀 (좌측) ---------- */
@@ -80,8 +82,9 @@
   #intro {
     position: absolute; left: 252px; top: 165px; width: 474px; height: 78px; background: var(--dark); box-shadow: inset 0 0 0 3px var(--stroke);
     color: #fff; font-size: 17px; font-weight: 700; line-height: 1.4; display: flex; align-items: center; justify-content: center; text-align: center;
-    padding: 6px 20px; box-sizing: border-box; overflow: hidden; white-space: pre-wrap; word-break: keep-all;
+    padding: 5px 16px; box-sizing: border-box; overflow: hidden;
   }
+  #introTxt { max-width: 100%; max-height: 100%; white-space: pre-wrap; word-break: keep-all; overflow-wrap: anywhere; }
   #panel.swap > * { animation: fadein .5s ease; }
   #idleMsg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 40px; font-weight: 900; color: var(--stroke); }
 
@@ -193,8 +196,8 @@
   <div id="err"></div>
 </div>
 
-<script src="config.js?v=27"></script>
-<script src="common.js?v=27"></script>
+<script src="config.js?v=29"></script>
+<script src="common.js?v=29"></script>
 <script>
 (function () {
   // ===== 쉽게 바꿀 수 있는 설정 =====
@@ -298,6 +301,11 @@
 
   function showErr(msg) { var e = document.getElementById('err'); e.textContent = msg; e.style.display = 'block'; clearTimeout(showErr.t); showErr.t = setTimeout(function () { e.style.display = 'none'; }, 3500); }
 
+  // 티어 슬로건 (A/B/C) - 프로필 왼쪽 위, 테두리에 붙지 않게 살짝 안쪽에 표시
+  function tierImg(p) {
+    var t = p && String(p.tier || '').toUpperCase();
+    return (t === 'A' || t === 'B' || t === 'C') ? '<img class="tier" src="assets/tier_' + t + '.png" alt="' + t + '">' : '';
+  }
   function img(src, name) {
     if (src) return '<img src="' + esc(src) + '" alt="">';
     return name ? '<div class="initial">' + esc(name.slice(0, 1)) + '</div>' : '';
@@ -320,7 +328,7 @@
         var r = ros[k], p = r && data.players[r.id];
         var isNew = r && prevRosterLen[t] != null && k >= prevRosterLen[t];
         var x = SLOT_X[k + 1];
-        h += '<div class="box slot' + (isNew ? ' new' : '') + '" style="left:' + x + 'px">' + (r ? img(p && p.photo, p && p.name) : '') + '</div>';
+        h += '<div class="box slot' + (isNew ? ' new' : '') + '" style="left:' + x + 'px">' + (r ? img(p && p.photo, p && p.name) + tierImg(p) : '') + '</div>';
         if (r) h += '<div class="tag" style="left:' + (x + 9) + 'px;top:4px">' + r.price + '</div>' +
           '<div class="nm" style="left:' + (x - 20) + 'px;top:116px">' + esc(p ? p.name : '?') + '</div>';
       }
@@ -344,14 +352,28 @@
     shownSig = sig;
     if (!p) { panel.innerHTML = '<div id="idleMsg">경매 준비 중</div>'; shownPid = null; return; }
     panel.innerHTML =
-      '<div class="box" id="photo">' + img(p.photo, p.name) + '</div>' +
+      '<div class="box" id="photo">' + img(p.photo, p.name) + tierImg(p) + '</div>' +
       '<div id="pname">' + esc(p.name) + '</div>' +
       '<div id="most">MOST PICK</div>' +
       [0, 1, 2].map(function (k) { return '<div class="box killer" id="k' + k + '">' + (p.killers[k] ? '<img src="' + esc(p.killers[k]) + '">' : '') + '</div>'; }).join('') +
-      '<div id="intro">' + esc(p.intro) + '</div>';
+      '<div id="intro"><div id="introTxt">' + esc(p.intro) + '</div></div>';
     if (shownPid !== live.cur) { panel.classList.remove('swap'); void panel.offsetWidth; panel.classList.add('swap'); }
     shownPid = live.cur;
+    fitIntro();
   }
+
+  // 자기소개가 길면 칸에 다 들어갈 때까지 글자 크기를 줄임 (17px → 최소 10px)
+  function fitIntro() {
+    var box = document.getElementById('intro'), t = document.getElementById('introTxt');
+    if (!box || !t) return;
+    var maxH = box.clientHeight - 10, maxW = box.clientWidth - 32;
+    for (var fs = 17; fs >= 10; fs -= 0.5) {
+      t.style.fontSize = fs + 'px';
+      t.style.lineHeight = fs <= 13 ? '1.25' : '1.35';
+      if (t.scrollHeight <= maxH && t.scrollWidth <= maxW) break;
+    }
+  }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitIntro);
 
   // ---------- 입찰 로그 ----------
   var prevLogLen = 0, prevLogPid = '';
@@ -443,7 +465,7 @@
   function paintSpin() {
     var box = document.getElementById('spinBox'); if (!box || !spin) return;
     var p = data.players[spin.show] || { name: '?' };
-    box.innerHTML = img(p.photo, p.name);
+    box.innerHTML = img(p.photo, p.name) + tierImg(p);
     var nm = document.getElementById('spinName'); if (nm) nm.textContent = p.name;
   }
 
@@ -469,7 +491,7 @@
         var p = data.players[id] || { name: '?' };
         var s = live.status[id];
         var cls = 'box q' + (i === popIndex ? ' pop' : '') + (id === live.cur && live.phase !== 'result' ? ' cur' : '') + (s === 'sold' ? ' sold' : '') + (s === 'unsold' ? ' unsold' : '');
-        h += '<div class="' + cls + '" style="left:' + Q_X[i] + 'px">' + img(p.photo, p.name);
+        h += '<div class="' + cls + '" style="left:' + Q_X[i] + 'px">' + img(p.photo, p.name) + tierImg(p);
         if (s === 'sold' && teamOf[id]) h += '<div class="badge" style="background:' + A.TEAM_COLORS[teamOf[id]] + '">' + esc(data.teams[teamOf[id]].name) + '</div>';
         if (s === 'unsold') h += '<div class="badge unsold">유찰</div>';
         h += '</div><div class="qn" style="left:' + (Q_X[i] - 30) + 'px">' + esc(p.name) + '</div>';
