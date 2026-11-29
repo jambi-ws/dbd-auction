@@ -196,7 +196,7 @@
 (function () {
   // ===== 쉽게 바꿀 수 있는 설정 =====
   var GAUGE_FROM_SEC = 3;   // 남은 시간이 이 초 이하일 때 짙은 빨간 막대가 나타나 오른쪽→왼쪽으로 줄어듦 (전체 시간 동안 보이게 하려면 99)
-  var WARN_SEC = 3;         // 이 초가 남았을 때 경고음
+  var WARN_SEC = 3;         // 남은 시간이 이 초 이하일 때 매초 카운트 효과음
   // =================================
 
   var A = App, esc = A.esc;
@@ -267,7 +267,12 @@
   var SFX = {
     bid: function () { tone(988, 0, 0.12, 'triangle', 0.35); tone(1319, 0.07, 0.22, 'triangle', 0.35); },          // 입찰: 띠링
     next: function () { tone(523, 0, 0.16, 'sine', 0.3); tone(659, 0.1, 0.16, 'sine', 0.3); tone(784, 0.2, 0.3, 'sine', 0.32); }, // 다음 선수: 도미솔
-    warn: function () { tone(880, 0, 0.14, 'square', 0.16); tone(880, 0.2, 0.14, 'square', 0.16); }              // 3초 남음: 삐삐
+    tick: function (n) { tone(n === 1 ? 1175 : 880, 0, 0.16, 'square', 0.18); },                                  // 3·2·1 카운트: 삐 (마지막 1초는 높은 음)
+    sold: function () {                                                                                            // 낙찰: 쾅 + 팡파레
+      tone(150, 0, 0.35, 'triangle', 0.5, 60);
+      tone(523, 0.12, 0.14, 'triangle', 0.3); tone(659, 0.24, 0.14, 'triangle', 0.3);
+      tone(784, 0.36, 0.14, 'triangle', 0.3); tone(1047, 0.48, 0.5, 'triangle', 0.34); tone(784, 0.48, 0.5, 'sine', 0.2);
+    }
   };
   // 일반 브라우저에서는 클릭 전까지 소리가 막혀 있음 (OBS에서는 바로 재생됨)
   setTimeout(function () {
@@ -356,7 +361,7 @@
   }
 
   // ---------- 낙찰/유찰 표시 ----------
-  var stampKey = '';
+  var stampKey = '', stampReady = false, soldSfxFor = '';
   function renderStamp() {
     var st = document.getElementById('stamp');
     var L = live.last;
@@ -367,6 +372,9 @@
     if (!key) return;
     var p = data.players[L.id] || { name: '' };
     if (L.type === 'sold') {
+      var sk = L.id + ':' + L.team + ':' + L.price;
+      if (stampReady && soldSfxFor !== sk) SFX.sold();
+      soldSfxFor = sk;
       st.querySelector('.big').textContent = '낙찰!';
       st.querySelector('.small').textContent = 'TEAM ' + (data.teams[L.team] || {}).name + '  ·  ' + p.name + '  ·  ' + L.price + '포인트';
       st.className = 'show sold';
@@ -433,9 +441,10 @@
         else {
           txt = fmt(ms); urgent = ms <= WARN_SEC * 1000;
           if (ms <= GAUGE_FROM_SEC * 1000) g = ms / (Math.min(GAUGE_FROM_SEC, data.settings.timerSec) * 1000);
-          // 3초 남았을 때 경고음 (입찰로 시간이 다시 늘어나면 다음에 또 울림)
-          var wk = live.cur + ':' + live.endsAt;
-          if (ms > 0 && ms <= WARN_SEC * 1000 && warnedFor !== wk) { warnedFor = wk; SFX.warn(); }
+          // 3, 2, 1초마다 카운트 효과음 (입찰로 시간이 다시 늘어나면 다시 울림)
+          var sec = Math.ceil(ms / 1000);
+          var wk = live.cur + ':' + live.endsAt + ':' + sec;
+          if (ms > 0 && sec <= WARN_SEC && warnedFor !== wk) { warnedFor = wk; SFX.tick(sec); }
         }
         if (live.endsAt && ms <= 0) A.Auction.finalizeIfExpired(data);
       } else if (live.phase === 'paused') {
@@ -452,8 +461,9 @@
   }
 
   function render() {
-    if (!data || !live) return;
+    if (!data || !live || !liveLoaded) return;
     renderTeams(); renderPanel(); renderLog(); renderStamp(); renderQueue(); sounds();
+    stampReady = true; // 화면을 처음 열었을 때 이미 낙찰 상태여도 소리는 안 나게
   }
 
   // ---------- 관리 버튼 (주소에 &ctl=1 이 있을 때만 작동) ----------
@@ -474,7 +484,8 @@
     if (!d) { var im = document.getElementById('idleMsg'); if (im) im.textContent = '관리자 화면에서 경매방을 먼저 만들어 주세요'; return; }
     data = A.normData(d); live = A.normLive(live, data); render();
   });
-  A.DB.on('live', function (l) { if (!data) { live = l; return; } live = A.normLive(l, data); render(); });
+  var liveLoaded = false;
+  A.DB.on('live', function (l) { liveLoaded = true; if (!data) { live = l; return; } live = A.normLive(l, data); render(); });
   requestAnimationFrame(tick);
 })();
 </script>
