@@ -215,6 +215,7 @@
     });
     l.hist = toArr(l.hist);
     l.unsoldSeq = toArr(l.unsoldSeq);
+    l.shuffleAt = l.shuffleAt || 0;
     l.v = l.v || 0;
     return l;
   }
@@ -419,6 +420,15 @@
         l.v++;
         return l;
       }).then(function (r) { return { ok: r.committed, err: err }; });
+    },
+
+    // 순서 섞기 완료 표시 (방송 화면에서 프로필이 하나씩 등장)
+    markShuffled: function (data) {
+      return DB.tx('live', function (l) {
+        l = normLive(l, data);
+        l.shuffleAt = DB.now(); l.v++;
+        return l;
+      });
     },
 
     resetAll: function (data) {

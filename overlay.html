@@ -138,6 +138,8 @@
   .q { top: 10px; width: 64px; height: 64px; }
   .q .initial { font-size: 26px; }
   .qn { position: absolute; top: 76px; width: 124px; text-align: center; font-size: 13px; font-weight: 700; line-height: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .q.pop { animation: qpop .45s cubic-bezier(.2, 1.7, .4, 1); }
+  @keyframes qpop { from { transform: scale(.2) rotate(-12deg); opacity: 0; } to { transform: scale(1); opacity: 1; } }
   .q.cur { box-shadow: 0 0 0 4px var(--tag), 0 0 18px 4px rgba(255, 210, 90, .9); transform: scale(1.08); z-index: 2; }
   .q.sold > img, .q.sold > .initial { filter: grayscale(1) brightness(.55); }
   .q .badge {
@@ -268,6 +270,7 @@
     bid: function () { tone(988, 0, 0.12, 'triangle', 0.35); tone(1319, 0.07, 0.22, 'triangle', 0.35); },          // 입찰: 띠링
     next: function () { tone(523, 0, 0.16, 'sine', 0.3); tone(659, 0.1, 0.16, 'sine', 0.3); tone(784, 0.2, 0.3, 'sine', 0.32); }, // 다음 선수: 도미솔
     tick: function (n) { tone(n === 1 ? 1175 : 880, 0, 0.16, 'square', 0.18); },                                  // 3·2·1 카운트: 삐 (마지막 1초는 높은 음)
+    reveal: function (n) { tone(600 + n * 45, 0, 0.09, 'triangle', 0.28); tone(1200 + n * 90, 0.04, 0.12, 'sine', 0.12); }, // 순서 공개: 뿅 (점점 높아짐)
     unsold: function () {                                                                                          // 유찰: 뿌우~ (내려가는 소리)
       tone(392, 0, 0.28, 'sawtooth', 0.14, 330); tone(330, 0.28, 0.28, 'sawtooth', 0.14, 262); tone(262, 0.56, 0.6, 'sawtooth', 0.15, 196);
     },
@@ -393,6 +396,28 @@
   }
 
   // ---------- 경매 순서 ----------
+  // ---------- 순서 공개 연출 ----------
+  // 처음 '순서 섞기'를 하기 전에는 프로필을 숨기고, 섞으면 왼쪽부터 한 명씩 효과음과 함께 등장
+  var REVEAL_GAP = 350;          // 한 명씩 나오는 간격 (ms)
+  var revealShown = 12, revealKey = null, revealTimer = null, popIndex = -1;
+  function queueRevealed() { return live.shuffleAt || live.cur || Object.keys(live.status).length; }
+  function checkReveal() {
+    var key = live.shuffleAt || 0;
+    if (revealKey === null) { revealKey = key; revealShown = queueRevealed() ? 12 : 0; return; } // 처음 열었을 때는 연출 없이
+    if (key && key !== revealKey) {
+      revealKey = key;
+      clearInterval(revealTimer);
+      revealShown = 0;
+      revealTimer = setInterval(function () {
+        revealShown++; popIndex = revealShown - 1;
+        SFX.reveal(revealShown);
+        renderQueue();
+        if (revealShown >= 12) { clearInterval(revealTimer); popIndex = -1; }
+      }, REVEAL_GAP);
+    } else if (!key && !queueRevealed()) { revealKey = 0; revealShown = 0; }
+    else if (!revealTimer || revealShown >= 12) { revealShown = queueRevealed() ? 12 : 0; }
+  }
+
   function renderQueue() {
     var ids = data.order.slice(0, 12), h = '';
     if (data.order.length > 12) {
@@ -403,12 +428,12 @@
     var teamOf = {};
     A.TEAM_IDS.forEach(function (t) { live.rosters[t].forEach(function (r) { teamOf[r.id] = t; }); });
     for (var i = 0; i < 12; i++) {
-      var id = ids[i];
+      var id = i < revealShown ? ids[i] : null;
       if (!id) { h += '<div class="box q" style="left:' + Q_X[i] + 'px"></div>'; }
       else {
         var p = data.players[id] || { name: '?' };
         var s = live.status[id];
-        var cls = 'box q' + (id === live.cur && live.phase !== 'result' ? ' cur' : '') + (s === 'sold' ? ' sold' : '') + (s === 'unsold' ? ' unsold' : '');
+        var cls = 'box q' + (i === popIndex ? ' pop' : '') + (id === live.cur && live.phase !== 'result' ? ' cur' : '') + (s === 'sold' ? ' sold' : '') + (s === 'unsold' ? ' unsold' : '');
         h += '<div class="' + cls + '" style="left:' + Q_X[i] + 'px">' + img(p.photo, p.name);
         if (s === 'sold' && teamOf[id]) h += '<div class="badge" style="background:' + A.TEAM_COLORS[teamOf[id]] + '">' + esc(data.teams[teamOf[id]].name) + '</div>';
         if (s === 'unsold') h += '<div class="badge unsold">유찰</div>';
@@ -470,7 +495,7 @@
 
   function render() {
     if (!data || !live || !liveLoaded) return;
-    renderTeams(); renderPanel(); renderLog(); renderStamp(); renderQueue(); sounds();
+    checkReveal(); renderTeams(); renderPanel(); renderLog(); renderStamp(); renderQueue(); sounds();
     stampReady = true; // 화면을 처음 열었을 때 이미 낙찰 상태여도 소리는 안 나게
   }
 
