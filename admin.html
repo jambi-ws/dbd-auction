@@ -80,8 +80,8 @@
 <input type="file" id="importFile" accept=".json,application/json" style="display:none">
 <div class="toast" id="toast"></div>
 
-<script src="config.js?v=32"></script>
-<script src="common.js?v=32"></script>
+<script src="config.js?v=33"></script>
+<script src="common.js?v=33"></script>
 <script>
 (function () {
   var A = App, esc = A.esc, DB = A.DB;
@@ -133,6 +133,10 @@
       '<button class="primary" id="bReveal">🎰 다음 1명 공개</button>' +
       '<button id="bRevealAll">전체 한 번에 공개</button>' +
       '<span class="note" id="revInfo"></span></div>' +
+      '<div class="row" style="margin-bottom:10px;padding:10px;background:#fff8e6;border:1px dashed #e0c06a">' +
+      '<b style="margin-right:4px">팀장 순서</b>' +
+      '<button class="primary" id="bTeamShuf">👑 팀장 순서 섞기</button>' +
+      '<span class="note" id="teamInfo"></span></div>' +
       '<div class="ctl">' +
       '<button class="primary big wide" id="bNext">▶ 다음 선수 경매 시작</button>' +
       '<button class="big" id="bPause">⏸ 일시정지</button>' +
@@ -167,7 +171,7 @@
     var pvSound = false;
     try { pvSound = localStorage.getItem('pvSound') === '1'; } catch (e) {}
     function loadPreview() {
-      var ov = 'overlay.html?v=32#room=' + encodeURIComponent(A.ROOM) + '&ctl=1' + (pvSound ? '' : '&mute=1');
+      var ov = 'overlay.html?v=33#room=' + encodeURIComponent(A.ROOM) + '&ctl=1' + (pvSound ? '' : '&mute=1');
       document.getElementById('pv').innerHTML = '<iframe allow="autoplay" src="' + ov + '"></iframe>';
       document.getElementById('pvSound').textContent = pvSound ? '🔊 미리보기 소리 켜짐' : '🔇 미리보기 소리 꺼짐 (눌러서 켜기)';
     }
@@ -193,6 +197,11 @@
       res(A.Auction.bid(data, t, v)).then(function (r) { if (r && r.ok) { document.getElementById('mAmt').value = ''; toast('대리 입찰 완료'); } });
     };
     document.getElementById('bShuf').onclick = function () { document.getElementById('shuffle').click(); };
+    document.getElementById('bTeamShuf').onclick = function () {
+      if (!A.Auction.shuffleTeams) return toast('새 버전 파일이 아직 적용되지 않았어요. Ctrl + F5로 새로고침해 주세요.', true);
+      if (!confirm('방송 화면의 팀장 순서(위→아래)를 무작위로 섞을까요?\n팀장 사진이 돌다가 위에서부터 한 명씩 자리를 잡아요.')) return;
+      res(A.Auction.shuffleTeams(data)).then(function (r) { if (r && r.ok) toast('팀장 순서를 섞었습니다. 방송 화면에서 위에서부터 차례로 공개돼요.'); });
+    };
     document.getElementById('bReveal').onclick = function () { res(A.Auction.revealNext(data)); };
     document.getElementById('bRevealAll').onclick = function () { res(A.Auction.revealNext(data, true)); };
     document.getElementById('shuffle').onclick = function () {
@@ -431,6 +440,7 @@
     document.getElementById('revInfo').textContent = live.shuffleAt ? '공개 ' + rc + ' / ' + data.order.length + '명' : '아직 섞지 않음 (방송 화면의 순서 칸은 비어 있어요)';
     document.getElementById('bReveal').disabled = !live.shuffleAt || rc >= data.order.length;
     document.getElementById('bRevealAll').disabled = !live.shuffleAt || rc >= data.order.length;
+    document.getElementById('teamInfo').textContent = '현재 순서: ' + live.teamOrder.map(function (t, i) { return (i + 1) + '. ' + data.teams[t].name; }).join('  ');
     var mt = document.getElementById('mTeam'), mk = mt.value;
     mt.innerHTML = A.TEAM_IDS.map(function (t) { return '<option value="' + t + '">' + esc(data.teams[t].name) + '</option>'; }).join(''); if (mk) mt.value = mk;
     document.getElementById('mlog').innerHTML = live.log.slice().reverse().map(function (e) {

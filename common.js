@@ -194,7 +194,7 @@
     TEAM_IDS.forEach(function (t) { pts[t] = data.settings.startPoints; ros[t] = []; });
     return {
       phase: 'idle', cur: '', high: null, log: [], endsAt: 0, remain: 0,
-      status: {}, rosters: ros, points: pts, last: null, hist: [], unsoldSeq: [], v: 0
+      status: {}, rosters: ros, points: pts, last: null, hist: [], unsoldSeq: [], teamOrder: TEAM_IDS.slice(), teamShuffleAt: 0, v: 0
     };
   }
 
@@ -216,6 +216,9 @@
     l.hist = toArr(l.hist);
     l.unsoldSeq = toArr(l.unsoldSeq);
     l.shuffleAt = l.shuffleAt || 0;
+    var to = toArr(l.teamOrder).filter(function (t) { return TEAM_IDS.indexOf(t) >= 0; });
+    l.teamOrder = (to.length === TEAM_IDS.length && TEAM_IDS.every(function (t) { return to.indexOf(t) >= 0; })) ? to : TEAM_IDS.slice();
+    l.teamShuffleAt = l.teamShuffleAt || 0;
     if (l.revealCount == null) l.revealCount = l.shuffleAt ? 999 : 0;
     l.v = l.v || 0;
     return l;
@@ -446,8 +449,24 @@
       }).then(function (r) { return { ok: r.committed, err: err, value: r.value }; });
     },
 
+    // 팀장 순서 섞기 (방송 화면 왼쪽 팀 칸의 위→아래 순서)
+    shuffleTeams: function (data) {
+      return DB.tx('live', function (l) {
+        l = normLive(l, data);
+        var o = TEAM_IDS.slice();
+        for (var i = o.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var x = o[i]; o[i] = o[j]; o[j] = x; }
+        l.teamOrder = o; l.teamShuffleAt = DB.now(); l.v++;
+        return l;
+      }).then(function (r) { return { ok: r.committed }; });
+    },
+
     resetAll: function (data) {
-      return DB.tx('live', function () { return freshLive(data); });
+      // 팀장 순서는 초기화해도 그대로 유지
+      return DB.tx('live', function (l) {
+        var f = freshLive(data);
+        if (l) { var n = normLive(l, data); f.teamOrder = n.teamOrder; f.teamShuffleAt = n.teamShuffleAt; }
+        return f;
+      });
     }
   };
 

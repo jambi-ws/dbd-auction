@@ -57,6 +57,10 @@
   .team .body { position: absolute; left: 1px; top: 39px; width: 590px; height: 155px; }
   .slot { top: 15px; width: 99px; height: 99px; }
   .slot.new { animation: pop .7s cubic-bezier(.2, 1.6, .4, 1); }
+  .slot.capspin { box-shadow: 0 0 0 4px #fff, 0 0 20px 6px rgba(160, 120, 255, .9); z-index: 3; }
+  .team.land .head { animation: pop .5s cubic-bezier(.2, 1.6, .4, 1); }
+  .team.land .slot.cap { animation: qpop .55s cubic-bezier(.2, 1.7, .4, 1); }
+  .team.hidden .tn, .team.hidden .pt .v { color: #8c86a6; }
   .nm { position: absolute; width: 139px; text-align: center; font-size: 17px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .tag {
     position: absolute; width: 81px; height: 23px; background: var(--tag); z-index: 2;
@@ -196,8 +200,8 @@
   <div id="err"></div>
 </div>
 
-<script src="config.js?v=32"></script>
-<script src="common.js?v=32"></script>
+<script src="config.js?v=33"></script>
+<script src="common.js?v=33"></script>
 <script>
 (function () {
   // ===== 쉽게 바꿀 수 있는 설정 =====
@@ -313,16 +317,70 @@
 
   // ---------- 팀 ----------
   var prevRosterLen = {}, prevPts = {};
+  // ---------- 팀장 순서 섞기 연출 ----------
+  var TEAM_SPIN_FIRST_MS = 2600;  // 섞기 후 첫 번째(맨 위) 팀장이 정해지기까지 시간
+  var TEAM_GAP_MS = 1800;         // 다음 팀장이 정해지기까지 간격 (너무 빠르면 늘리세요)
+  var teamSeen = null, tspin = null, landRow = -1;
+  function checkTeamShuffle() {
+    var at = live.teamShuffleAt || 0;
+    if (teamSeen === null) { teamSeen = at; return; }               // 처음 열었을 때는 연출 없이
+    if (at === teamSeen) return;
+    teamSeen = at;
+    if (tspin) clearTimeout(tspin.t);
+    var t0 = Date.now();
+    tspin = { landed: 0, landAt: live.teamOrder.map(function (_, i) { return t0 + TEAM_SPIN_FIRST_MS + i * TEAM_GAP_MS; }), show: {}, next: {}, k: 0 };
+    teamStep();
+  }
+  function teamStep() {
+    if (!tspin) return;
+    var now = Date.now(), order = live.teamOrder;
+    if (tspin.landed < order.length && now >= tspin.landAt[tspin.landed]) {
+      landRow = tspin.landed; tspin.landed++;
+      SFX.land();
+      if (tspin.landed >= order.length) { tspin = null; renderTeams(); landRow = -1; return; }
+      renderTeams(); landRow = -1;
+    }
+    var pool = order.slice(tspin.landed), changed = false;
+    for (var i = tspin.landed; i < order.length; i++) {
+      if (tspin.next[i] && now < tspin.next[i]) continue;
+      var pick; do { pick = pool[Math.floor(Math.random() * pool.length)]; } while (pool.length > 1 && pick === tspin.show[i]);
+      tspin.show[i] = pick; changed = true;
+      var left = tspin.landAt[i] - now, prog = Math.max(0, 1 - left / 1200);   // 정해지기 직전에 점점 느려짐
+      tspin.next[i] = now + 55 + Math.pow(prog, 2) * 320;
+    }
+    if (changed) { tspin.k++; SFX.spinTick(tspin.k); paintTeamSpin(); }
+    tspin.t = setTimeout(teamStep, 30);
+  }
+  function paintTeamSpin() {
+    if (!tspin) return;
+    for (var i = tspin.landed; i < live.teamOrder.length; i++) {
+      var box = document.getElementById('cap-' + i), nm = document.getElementById('capn-' + i), tm = data.teams[tspin.show[i]];
+      if (!box || !tm) continue;
+      box.innerHTML = img(tm.photo, tm.captain);
+      if (nm) nm.textContent = tm.captain;
+    }
+  }
+
   function renderTeams() {
     var h = '';
-    A.TEAM_IDS.forEach(function (t, i) {
+    live.teamOrder.forEach(function (t, i) {
       var tm = data.teams[t];
       var ros = live.rosters[t];
-      h += '<div class="team" style="top:' + TEAM_Y[i] + 'px">' +
+      var hid = tspin && i >= tspin.landed;
+      if (hid) {
+        h += '<div class="team hidden" style="top:' + TEAM_Y[i] + 'px">' +
+          '<div class="head"><div class="tn">TEAM ? ? ?</div><div class="pt"><span class="l">포인트</span><span class="v">-</span></div></div>' +
+          '<div class="body card"><div class="box slot cap capspin" id="cap-' + i + '" style="left:' + SLOT_X[0] + 'px"></div>' +
+          '<div class="nm" id="capn-' + i + '" style="left:' + (SLOT_X[0] - 20) + 'px;top:116px"></div>';
+        for (var q = 1; q < 4; q++) h += '<div class="box slot" style="left:' + SLOT_X[q] + 'px"></div>';
+        h += '</div></div>';
+        return;
+      }
+      h += '<div class="team' + (i === landRow ? ' land' : '') + '" style="top:' + TEAM_Y[i] + 'px">' +
         '<div class="head"><div class="tn">TEAM ' + esc(tm.name) + '</div>' +
         '<div class="pt"><span class="l">포인트</span><span class="v" id="pts-' + t + '">' + live.points[t] + '</span></div></div>' +
         '<div class="body card">' +
-        '<div class="box slot" style="left:' + SLOT_X[0] + 'px">' + img(tm.photo, tm.captain) + '</div>' +
+        '<div class="box slot cap" style="left:' + SLOT_X[0] + 'px">' + img(tm.photo, tm.captain) + '</div>' +
         '<div class="nm" style="left:' + (SLOT_X[0] - 20) + 'px;top:116px">' + esc(tm.captain) + '</div>';
       for (var k = 0; k < 3; k++) {
         var r = ros[k], p = r && data.players[r.id];
@@ -335,8 +393,10 @@
       h += '</div></div>';
     });
     document.getElementById('teams').innerHTML = h;
+    paintTeamSpin();
     A.TEAM_IDS.forEach(function (t) {
-      if (prevPts[t] != null && prevPts[t] !== live.points[t]) document.getElementById('pts-' + t).classList.add('flash');
+      var pe = document.getElementById('pts-' + t);
+      if (pe && prevPts[t] != null && prevPts[t] !== live.points[t]) pe.classList.add('flash');
       prevPts[t] = live.points[t];
       prevRosterLen[t] = live.rosters[t].length;
     });
@@ -553,7 +613,7 @@
 
   function render() {
     if (!data || !live || !liveLoaded) return;
-    checkReveal(); renderTeams(); renderPanel(); renderLog(); renderStamp(); renderQueue(); sounds();
+    checkReveal(); checkTeamShuffle(); renderTeams(); renderPanel(); renderLog(); renderStamp(); renderQueue(); sounds();
     stampReady = true; // 화면을 처음 열었을 때 이미 낙찰 상태여도 소리는 안 나게
   }
 

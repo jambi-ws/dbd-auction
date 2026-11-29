@@ -105,8 +105,8 @@
 </head>
 <body>
 <div class="wrap" id="app"><div class="error-page">불러오는 중…</div></div>
-<script src="config.js?v=32"></script>
-<script src="common.js?v=32"></script>
+<script src="config.js?v=33"></script>
+<script src="common.js?v=33"></script>
 <script>
 (function () {
   var A = App, esc = A.esc;
@@ -249,7 +249,7 @@
       return '<div class="l' + (i === 0 ? ' top' : '') + '" style="color:' + A.TEAM_COLORS[e.team] + '">' + esc((data.teams[e.team] || {}).name) + ' 팀장 - ' + e.amount + '포인트</div>';
     }).join('') : '<div class="empty">아직 입찰이 없습니다.</div>';
     // 다른 팀
-    document.getElementById('others').innerHTML = A.TEAM_IDS.map(function (t) {
+    document.getElementById('others').innerHTML = live.teamOrder.map(function (t) {
       return '<div class="' + (t === team ? 'me' : '') + '" style="border-color:' + A.TEAM_COLORS[t] + '"><div class="tn" style="color:' + A.TEAM_COLORS[t] + '">' + esc(data.teams[t].name) + '</div><div class="v num">' + live.points[t] + 'p</div></div>';
     }).join('');
   }
