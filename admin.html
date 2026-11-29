@@ -6,12 +6,12 @@
 <title>경매 관리자</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@500;700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@500;600;700;800;900&family=Noto+Sans+KR:wght@500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
   :root { --bg: #f3f1fa; --card: #fff; --dark: #23212a; --line: #dcd8ea; --tag: #ffdc7c; --red: #e0262b; --accent: #7a45f0; --muted: #6b6684; }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--dark); font-family: 'Noto Sans KR', sans-serif; font-size: 15px; }
-  .num { font-family: 'Black Han Sans', sans-serif; font-weight: 400; }
+  body { margin: 0; background: var(--bg); color: var(--dark); font-family: 'Noto Sans', 'Noto Sans KR', sans-serif; font-size: 15px; }
+  .num { font-family: 'Noto Sans', 'Noto Sans KR', sans-serif; font-weight: 800; }
   header { background: var(--dark); color: #fff; padding: 12px 20px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; position: sticky; top: 0; z-index: 5; }
   header h1 { margin: 0; font-size: 20px; font-weight: 900; }
   .badge { font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 3px; background: var(--tag); color: var(--dark); }
@@ -55,7 +55,7 @@
   .thumb:hover::after { content: '사진 변경'; position: absolute; inset: 0; background: rgba(0,0,0,.55); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 11px; }
   .roster { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
   .chip { display: flex; align-items: center; gap: 6px; background: var(--bg); padding: 4px 6px 4px 10px; font-size: 13px; font-weight: 700; }
-  .chip .p { background: var(--tag); padding: 0 6px; font-family: 'Black Han Sans'; font-weight: 400; }
+  .chip .p { background: var(--tag); padding: 0 6px; font-weight: 800; font-weight: 400; }
   .chip button { padding: 2px 7px; font-size: 12px; }
   .pts { font-size: 22px; text-align: right; }
   .players { width: 100%; border-collapse: collapse; }
@@ -147,7 +147,7 @@
       '<section><h2>팀 · 팀장</h2><div id="teams"></div></section>' +
       '<section><h2>규칙 설정</h2><div class="pad"><div class="settings">' +
       '<label>시작 포인트</label><input type="number" data-set="startPoints">' +
-      '<label>입찰 후 남은 시간(초)</label><input type="number" data-set="timerSec">' +
+      '<label>입찰 후 남은 시간(초) <span class="note">· 권장 15</span></label><input type="number" data-set="timerSec">' +
       '<label>첫 입찰 대기 시간(초) <span class="note">· 이 시간 동안 아무도 안 부르면 유찰 · 0이면 무제한</span></label><input type="number" data-set="waitSec">' +
       '<label>첫 입찰 최소 금액</label><input type="number" data-set="minBid">' +
       '<label>최소 올림 단위</label><input type="number" data-set="minStep">' +
@@ -157,7 +157,7 @@
       '<p class="note">체험 모드에서 선수 정보를 다 입력한 뒤 저장 → 실전 방에서 불러오기 하면 다시 입력할 필요가 없습니다.</p></div></section>' +
       '</div></main>';
 
-    var ov = 'overlay.html#room=' + encodeURIComponent(A.ROOM) + '&ctl=1';
+    var ov = 'overlay.html#room=' + encodeURIComponent(A.ROOM) + '&ctl=1&mute=1';
     document.getElementById('pv').innerHTML = '<iframe src="' + ov + '"></iframe>';
 
     document.getElementById('bNext').onclick = function () { res(A.Auction.start(data)); };

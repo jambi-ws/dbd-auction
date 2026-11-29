@@ -155,7 +155,7 @@
       order.push(id);
     }
     return {
-      settings: { startPoints: 1000, timerSec: 20, waitSec: 20, minStep: 5, minBid: 5, perTeam: 3 },
+      settings: { startPoints: 1000, timerSec: 15, waitSec: 15, minStep: 5, minBid: 5, perTeam: 3 },
       teams: teams,
       players: players,
       order: order,
@@ -451,7 +451,7 @@
   function fmtTime(ms) {
     var s = ms / 1000;
     var whole = Math.floor(s), cs = Math.floor((s - whole) * 100);
-    return (whole < 10 ? '0' : '') + whole + '.' + (cs < 10 ? '0' : '') + cs;
+    return (whole < 10 ? '0' : '') + whole + ':' + (cs < 10 ? '0' : '') + cs;
   }
 
   // 이미지 파일 → 작은 사진 데이터 (업로드 없이 바로 저장)

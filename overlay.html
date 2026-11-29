@@ -6,105 +6,117 @@
 <title>경매 방송 화면</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@500;700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@500;600;700;800;900&family=Noto+Sans+KR:wght@500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
   :root {
-    --dark: #23212a;
-    --light: #efecff;
+    --dark: #232129;
+    --head: #16131c;
+    --light: #f0edff;
+    --light2: #e2dcff;
+    --stroke: #5f4e91;
+    --gold: #ddb751;
     --tag: #ffdc7c;
-    --red: #ff2828;
-    --text: #23212a;
+    --red1: #ff5f5f;
+    --red2: #ff2929;
+    --gauge: rgba(150, 0, 10, .2);
+    --text: #232129;
   }
   html, body { margin: 0; padding: 0; background: #0b0716; overflow: hidden; }
-  body.obs { background: transparent; }
   #stage {
     position: absolute; left: 0; top: 0; width: 1920px; height: 1080px;
     transform-origin: 0 0; overflow: hidden;
     background: #120b26 url(assets/bg.jpg) center/cover no-repeat;
-    font-family: 'Noto Sans KR', sans-serif; color: var(--text);
+    font-family: 'Noto Sans', 'Noto Sans KR', sans-serif; color: var(--text);
   }
-  #bgvideo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-  .abs { position: absolute; }
-  .num { font-family: 'Black Han Sans', 'Noto Sans KR', sans-serif; font-weight: 400; }
+  /* 배경 영상: 두 개를 번갈아 재생하며 크로스페이드 → 끊김 없는 루프 */
+  .bgv { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 1.2s linear; }
+  .bgv.on { opacity: 1; }
+
+  .card { background: linear-gradient(180deg, var(--light) 0%, var(--light) 35%, var(--light2) 100%); box-shadow: 0 0 14px rgba(190, 170, 255, .28); }
+  .box { background: var(--dark); box-shadow: inset 0 0 0 3px var(--stroke); position: absolute; overflow: hidden; }
+  .box img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+  .box::after { content: ''; position: absolute; inset: 0; box-shadow: inset 0 0 0 3px var(--stroke); pointer-events: none; }
+  .initial { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 900; font-size: 40px; }
 
   /* ---------- 팀 (좌측) ---------- */
   .team { position: absolute; left: 209px; width: 591px; height: 194px; }
-  .team .head {
-    position: absolute; left: 0; top: 0; width: 591px; height: 39px; background: var(--dark);
-    display: flex; align-items: center; justify-content: space-between; padding: 0 18px; box-sizing: border-box;
-    color: #fff;
+  .team .head { position: absolute; left: 0; top: 0; width: 591px; height: 39px; display: flex; }
+  .team .head .tn {
+    width: 368px; height: 39px; background: linear-gradient(90deg, #110d17, var(--head) 40%, #1b1822); color: #fff;
+    font-size: 22px; font-weight: 800; line-height: 39px; padding-left: 13px; box-sizing: border-box; white-space: nowrap; overflow: hidden;
   }
-  .team .head .tname { font-size: 22px; font-weight: 900; letter-spacing: .5px; }
-  .team .head .tname small { font-family: 'Black Han Sans'; font-weight: 400; font-size: 20px; margin-right: 8px; opacity: .95; }
-  .team .head .pts { font-size: 26px; color: var(--tag); }
-  .team .head .pts.flash { animation: flash .9s ease; }
-  .team .body { position: absolute; left: 1px; top: 39px; width: 590px; height: 155px; background: var(--light); }
-  .slot { position: absolute; top: 15px; width: 99px; height: 99px; background: var(--dark); }
-  .slot img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .slot .nm {
-    position: absolute; top: 102px; left: -20px; width: 139px; text-align: center;
-    font-size: 17px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  .team .head .pt {
+    width: 223px; height: 39px; background: var(--gold); color: var(--dark); display: flex; align-items: center; justify-content: space-between;
+    padding: 0 13px 0 20px; box-sizing: border-box;
   }
-  .slot .tag {
-    position: absolute; top: -11px; left: 9px; width: 81px; height: 23px; background: var(--tag);
-    font-family: 'Black Han Sans'; font-size: 18px; line-height: 24px; text-align: center; color: var(--dark);
-  }
-  .slot.cap { box-shadow: 0 0 0 3px var(--dark); }
+  .team .head .pt .l { font-size: 21px; font-weight: 600; }
+  .team .head .pt .v { font-size: 26px; font-weight: 800; letter-spacing: -.3px; }
+  .team .head .pt .v.flash { animation: flash .9s ease; }
+  .team .body { position: absolute; left: 1px; top: 39px; width: 590px; height: 155px; }
+  .slot { top: 15px; width: 99px; height: 99px; }
   .slot.new { animation: pop .7s cubic-bezier(.2, 1.6, .4, 1); }
-  .slot .initial {
-    width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;
-    color: #fff; font-family: 'Black Han Sans'; font-size: 40px;
+  .nm { position: absolute; width: 139px; text-align: center; font-size: 17px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tag {
+    position: absolute; width: 81px; height: 23px; background: var(--tag); z-index: 2;
+    font-size: 16px; font-weight: 800; line-height: 23px; text-align: center; color: var(--dark);
   }
 
   /* ---------- 로고 ---------- */
   #logo { position: absolute; left: 1080px; top: 85px; width: 450px; height: 240px; }
 
   /* ---------- 현재 선수 ---------- */
-  #panel { position: absolute; left: 925px; top: 337px; width: 773px; height: 270px; background: var(--light); overflow: hidden; }
-  #photo { position: absolute; left: 35px; top: 25px; width: 221px; height: 221px; background: var(--dark); overflow: hidden; }
-  #photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .killer { position: absolute; top: 25px; width: 80px; height: 80px; background: var(--dark); overflow: hidden; }
-  .killer img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  #k0 { left: 271px; } #k1 { left: 364px; } #k2 { left: 457px; }
-  #mostlabel { position: absolute; left: 552px; top: 30px; font-family: 'Black Han Sans'; font-size: 22px; color: #7a45f0; line-height: 1.1; }
-  #pname { position: absolute; left: 271px; top: 116px; right: 24px; font-size: 38px; font-weight: 900; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  #intro { position: absolute; left: 271px; top: 166px; right: 24px; height: 80px; font-size: 20px; font-weight: 500; line-height: 1.35; overflow: hidden; color: #3a3648; white-space: pre-wrap; }
-  #panel.swap > * { animation: fadein .5s ease; }
-  #idleMsg {
-    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
-    font-family: 'Black Han Sans'; font-size: 44px; color: #7a45f0; background: var(--light);
+  #panel { position: absolute; left: 925px; top: 337px; width: 773px; height: 270px; overflow: hidden; }
+  #photo { left: 50px; top: 28px; width: 170px; height: 168px; }
+  #pname {
+    position: absolute; left: 35px; top: 205px; width: 199px; height: 38px; background: var(--dark); box-shadow: inset 0 0 0 3px var(--stroke);
+    color: #fff; font-size: 20px; font-weight: 800; line-height: 38px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 8px; box-sizing: border-box;
   }
+  #most {
+    position: absolute; left: 250px; top: 37px; width: 476px; height: 38px; background: var(--dark); box-shadow: inset 0 0 0 3px var(--stroke);
+    color: #f2c94c; font-size: 20px; font-weight: 800; line-height: 38px; text-align: center; letter-spacing: .3px;
+  }
+  .killer { top: 83px; width: 73px; height: 73px; }
+  #k0 { left: 346px; } #k1 { left: 453px; } #k2 { left: 560px; }
+  #intro {
+    position: absolute; left: 252px; top: 165px; width: 474px; height: 78px; background: var(--dark); box-shadow: inset 0 0 0 3px var(--stroke);
+    color: #fff; font-size: 17px; font-weight: 700; line-height: 1.4; display: flex; align-items: center; justify-content: center; text-align: center;
+    padding: 6px 20px; box-sizing: border-box; overflow: hidden; white-space: pre-wrap; word-break: keep-all;
+  }
+  #panel.swap > * { animation: fadein .5s ease; }
+  #idleMsg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 40px; font-weight: 900; color: var(--stroke); }
 
-  /* 낙찰/유찰 도장 */
+  /* 낙찰/유찰 표시 */
   #stamp {
     position: absolute; left: 925px; top: 337px; width: 773px; height: 270px; display: none;
     align-items: center; justify-content: center; flex-direction: column; pointer-events: none;
-    background: rgba(24, 14, 48, .93); color: #fff; text-align: center;
+    background: rgba(24, 14, 48, .93); color: #fff; text-align: center; z-index: 5;
   }
   #stamp.show { display: flex; animation: stampin .45s cubic-bezier(.2, 1.5, .4, 1); }
-  #stamp .big { font-family: 'Black Han Sans'; font-size: 84px; line-height: 1; }
-  #stamp .small { font-size: 30px; font-weight: 900; margin-top: 14px; }
+  #stamp .big { font-size: 80px; font-weight: 900; line-height: 1; }
+  #stamp .small { font-size: 28px; font-weight: 800; margin-top: 16px; }
   #stamp.sold .big { color: var(--tag); }
   #stamp.unsold .big { color: #ff6a6a; }
 
   /* ---------- 입찰 로그 ---------- */
-  #log { position: absolute; left: 925px; top: 620px; width: 773px; height: 127px; background: var(--light); overflow: hidden; }
-  #logInner { position: absolute; left: 24px; right: 24px; bottom: 8px; }
-  .line { font-size: 21px; font-weight: 700; line-height: 29px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .line .who { font-weight: 900; }
-  .line .amt { font-family: 'Black Han Sans'; font-weight: 400; }
-  .line.top { font-size: 23px; }
+  #log { position: absolute; left: 925px; top: 620px; width: 773px; height: 127px; overflow: hidden; }
+  #logInner { position: absolute; left: 38px; right: 30px; bottom: 11px; }
+  .line { font-size: 20px; font-weight: 600; line-height: 27px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .line.top { font-weight: 800; }
   .line.newl { animation: slidein .35s ease; }
-  #logEmpty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 700; color: #8a84a3; }
+  #logEmpty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 700; color: #8a84a3; }
 
   /* ---------- 타이머 + 버튼 ---------- */
   #timer {
-    position: absolute; left: 1168px; top: 771px; width: 287px; height: 79px; background: var(--red);
-    color: #fff; display: flex; align-items: center; justify-content: center; font-size: 58px; letter-spacing: 2px;
+    position: absolute; left: 1168px; top: 771px; width: 287px; height: 79px; box-sizing: border-box;
+    border: 2px solid var(--light); background: linear-gradient(90deg, var(--red1), var(--red2)); overflow: hidden;
   }
-  #timer.small { font-size: 36px; letter-spacing: 0; }
-  #timer.urgent { animation: pulse .5s ease infinite alternate; }
-  #timer .lbl { font-family: 'Noto Sans KR'; font-size: 18px; font-weight: 900; margin-right: 14px; letter-spacing: 1px; opacity: .9; }
+  #gauge { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--gauge); }
+  #ttext {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    color: #fff; font-size: 52px; font-weight: 700; letter-spacing: 1px; font-variant-numeric: tabular-nums;
+  }
+  #ttext.small { font-size: 32px; font-weight: 800; letter-spacing: 0; }
+  #timer.urgent #ttext { animation: pulse .5s ease infinite alternate; }
   .btn {
     position: absolute; top: 781px; width: 58px; height: 58px; background: var(--light); border: 0; padding: 0;
     display: flex; align-items: center; justify-content: center; color: var(--dark); cursor: default;
@@ -117,61 +129,64 @@
 
   /* ---------- 경매 순서 (하단) ---------- */
   #qhead {
-    position: absolute; left: 124px; top: 918px; width: 1659px; height: 40px; background: var(--dark); color: #fff;
-    display: flex; align-items: center; justify-content: space-between; padding: 0 20px; box-sizing: border-box;
+    position: absolute; left: 124px; top: 918px; width: 1659px; height: 40px; background: var(--head); color: #fff;
+    display: flex; align-items: center; justify-content: space-between; padding: 0 22px; box-sizing: border-box;
   }
-  #qhead .t { font-family: 'Black Han Sans'; font-size: 24px; }
+  #qhead .t { font-size: 22px; font-weight: 800; }
   #qhead .u { font-size: 18px; font-weight: 700; color: #ffb3b3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 1200px; }
-  #qbody { position: absolute; left: 124px; top: 958px; width: 1659px; height: 97px; background: var(--light); }
-  .q { position: absolute; top: 16px; width: 64px; height: 64px; background: var(--dark); }
-  .q img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  #qbody { position: absolute; left: 124px; top: 958px; width: 1659px; height: 97px; }
+  .q { top: 10px; width: 64px; height: 64px; }
   .q .initial { font-size: 26px; }
-  .q .qn { position: absolute; top: 65px; left: -30px; width: 124px; text-align: center; font-size: 13px; font-weight: 700; line-height: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .q.cur { box-shadow: 0 0 0 4px var(--tag), 0 0 18px 4px rgba(255, 210, 90, .9); transform: scale(1.08); }
+  .qn { position: absolute; top: 76px; width: 124px; text-align: center; font-size: 13px; font-weight: 700; line-height: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .q.cur { box-shadow: 0 0 0 4px var(--tag), 0 0 18px 4px rgba(255, 210, 90, .9); transform: scale(1.08); z-index: 2; }
   .q.sold > img, .q.sold > .initial { filter: grayscale(1) brightness(.55); }
   .q .badge {
-    position: absolute; left: 0; right: 0; bottom: 0; height: 20px; font-size: 13px; font-weight: 900; color: #fff;
-    display: flex; align-items: center; justify-content: center;
+    position: absolute; left: 0; right: 0; bottom: 0; height: 20px; font-size: 12px; font-weight: 800; color: #fff; z-index: 2;
+    display: flex; align-items: center; justify-content: center; white-space: nowrap; overflow: hidden;
   }
-  .q .badge.unsold { background: var(--red); }
+  .q .badge.unsold { background: #e02020; }
   .q.unsold > img, .q.unsold > .initial { filter: grayscale(.7) brightness(.7); }
-  .arrow { position: absolute; top: 40px; width: 0; height: 0; border-top: 9px solid transparent; border-bottom: 9px solid transparent; border-left: 16px solid var(--dark); }
+  .arrow { position: absolute; top: 34px; width: 0; height: 0; border-top: 9px solid transparent; border-bottom: 9px solid transparent; border-left: 16px solid var(--dark); }
 
   #demo { position: absolute; left: 12px; top: 10px; font-size: 14px; color: #fff; background: rgba(0, 0, 0, .45); padding: 4px 10px; border-radius: 4px; }
   #err { position: absolute; left: 50%; top: 20px; transform: translateX(-50%); background: #b00020; color: #fff; padding: 10px 18px; font-size: 20px; border-radius: 6px; display: none; z-index: 9; }
+  #soundHint { position: absolute; right: 12px; top: 10px; font-size: 14px; color: #fff; background: rgba(0, 0, 0, .55); padding: 6px 12px; border-radius: 4px; display: none; cursor: pointer; z-index: 9; }
 
   @keyframes pop { from { transform: scale(.3); opacity: 0; } to { transform: scale(1); opacity: 1; } }
   @keyframes fadein { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
   @keyframes slidein { from { opacity: 0; transform: translateX(-20px); } to { opacity: 1; transform: none; } }
-  @keyframes pulse { from { filter: brightness(1); } to { filter: brightness(1.35); } }
-  @keyframes flash { 0% { color: #fff; transform: scale(1.25); } 100% { color: var(--tag); transform: scale(1); } }
+  @keyframes pulse { from { transform: scale(1); } to { transform: scale(1.08); } }
+  @keyframes flash { 0% { color: #fff; transform: scale(1.25); } 100% { color: var(--dark); transform: scale(1); } }
   @keyframes stampin { from { opacity: 0; transform: scale(1.3); } to { opacity: 1; transform: scale(1); } }
 </style>
 </head>
 <body>
 <div id="stage">
+  <video class="bgv on" id="v0" src="assets/bg_loop.mp4" muted playsinline autoplay preload="auto"></video>
+  <video class="bgv" id="v1" src="assets/bg_loop.mp4" muted playsinline preload="auto"></video>
   <img id="logo" src="assets/logo.png" alt="">
   <div id="teams"></div>
 
-  <div id="panel"><div id="idleMsg">경매 준비 중</div></div>
+  <div id="panel" class="card"><div id="idleMsg">경매 준비 중</div></div>
   <div id="stamp"><div class="big"></div><div class="small"></div></div>
 
-  <div id="log"><div id="logInner"></div><div id="logEmpty">입찰을 기다리는 중…</div></div>
+  <div id="log" class="card"><div id="logInner"></div><div id="logEmpty">입찰을 기다리는 중…</div></div>
 
   <button class="btn" id="b0" title="다음 선수" data-act="next">
     <svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg></button>
   <button class="btn" id="b1" title="일시정지/재개" data-act="pause">
     <svg viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" fill="currentColor"/><rect x="14" y="4" width="4" height="16" fill="currentColor"/></svg></button>
-  <div id="timer" class="num">--.--</div>
+  <div id="timer"><div id="gauge"></div><div id="ttext">15:00</div></div>
   <button class="btn" id="b2" title="즉시 마감 (유찰 처리 포함)" data-act="close">
     <svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 7" stroke="currentColor" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   <button class="btn" id="b3" title="되돌리기" data-act="undo">
     <svg viewBox="0 0 24 24"><path d="M9 5L4 10l5 5" stroke="currentColor" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 10h10a6 6 0 010 12h-3" stroke="currentColor" stroke-width="2.8" fill="none" stroke-linecap="round"/></svg></button>
 
   <div id="qhead"><span class="t">경매 순서</span><span class="u" id="unsoldList"></span></div>
-  <div id="qbody"></div>
+  <div id="qbody" class="card"></div>
 
   <div id="demo" style="display:none">체험 모드</div>
+  <div id="soundHint">🔇 화면을 한 번 클릭하면 효과음이 켜집니다</div>
   <div id="err"></div>
 </div>
 
@@ -179,17 +194,21 @@
 <script src="common.js"></script>
 <script>
 (function () {
+  // ===== 쉽게 바꿀 수 있는 설정 =====
+  var GAUGE_FROM_SEC = 3;   // 남은 시간이 이 초 이하일 때 짙은 빨간 막대가 나타나 오른쪽→왼쪽으로 줄어듦 (전체 시간 동안 보이게 하려면 99)
+  var WARN_SEC = 3;         // 이 초가 남았을 때 경고음
+  // =================================
+
   var A = App, esc = A.esc;
   var data = null, live = null;
   var SLOT_X = [30, 173, 317, 461];
   var TEAM_Y = [61, 270, 480, 689];
   var Q_X = [34, 172, 309, 447, 585, 722, 860, 997, 1135, 1273, 1410, 1548];
   var ctl = A.params.ctl === '1';
+  var muted = A.params.mute === '1' || A.params.sound === '0';
   if (ctl) document.body.classList.add('ctl');
-  if (A.params.obs === '1') document.body.classList.add('obs');
   if (A.DEMO) document.getElementById('demo').style.display = 'block';
 
-  // 화면 크기에 맞게 확대/축소 (OBS 1920x1080에서는 그대로)
   function fit() {
     var s = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
     var st = document.getElementById('stage');
@@ -199,13 +218,74 @@
   }
   window.addEventListener('resize', fit); fit();
 
+  // ---------- 배경 영상 끊김 없는 루프 (끝나기 1.2초 전에 다른 영상으로 크로스페이드) ----------
+  (function () {
+    var vs = [document.getElementById('v0'), document.getElementById('v1')], cur = 0, FADE = 1.2, switching = false;
+    vs[0].play().catch(function () {});
+    function check() {
+      var v = vs[cur];
+      if (v.duration && !switching && v.currentTime >= v.duration - FADE - 0.05) {
+        switching = true;
+        var nx = vs[1 - cur];
+        nx.currentTime = 0;
+        nx.play().catch(function () {});
+        nx.classList.add('on'); v.classList.remove('on');
+        var old = cur; cur = 1 - cur;
+        setTimeout(function () { vs[old].pause(); switching = false; }, FADE * 1000 + 100);
+      }
+      requestAnimationFrame(check);
+    }
+    requestAnimationFrame(check);
+    vs.forEach(function (v, i) {
+      v.addEventListener('error', function () { v.style.display = 'none'; });
+      // 혹시 영상이 끝까지 가 버리면 처음부터 다시
+      v.addEventListener('ended', function () { if (i === cur && !switching) { v.currentTime = 0; v.play().catch(function () {}); } });
+    });
+  })();
+
+  // ---------- 효과음 (파일 없이 직접 합성) ----------
+  var ac = null;
+  function audio() {
+    if (muted) return null;
+    if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } }
+    if (ac.state === 'suspended') ac.resume();
+    return ac;
+  }
+  function tone(freq, start, dur, type, vol, endFreq) {
+    var c = audio(); if (!c) return;
+    var t = c.currentTime + start;
+    var o = c.createOscillator(), g = c.createGain();
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(freq, t);
+    if (endFreq) o.frequency.exponentialRampToValueAtTime(endFreq, t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol || 0.3, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(c.destination);
+    o.start(t); o.stop(t + dur + 0.05);
+  }
+  var SFX = {
+    bid: function () { tone(988, 0, 0.12, 'triangle', 0.35); tone(1319, 0.07, 0.22, 'triangle', 0.35); },          // 입찰: 띠링
+    next: function () { tone(523, 0, 0.16, 'sine', 0.3); tone(659, 0.1, 0.16, 'sine', 0.3); tone(784, 0.2, 0.3, 'sine', 0.32); }, // 다음 선수: 도미솔
+    warn: function () { tone(880, 0, 0.14, 'square', 0.16); tone(880, 0.2, 0.14, 'square', 0.16); }              // 3초 남음: 삐삐
+  };
+  // 일반 브라우저에서는 클릭 전까지 소리가 막혀 있음 (OBS에서는 바로 재생됨)
+  setTimeout(function () {
+    var c = audio();
+    if (c && c.state !== 'running') {
+      var h = document.getElementById('soundHint'); h.style.display = 'block';
+      var on = function () { c.resume(); h.style.display = 'none'; };
+      h.onclick = on; document.addEventListener('click', on, { once: true });
+    }
+  }, 800);
+
   if (!A.ROOM) { showErr('주소에 방 정보(#room=...)가 없습니다. 관리자 화면의 "OBS 링크"를 사용하세요.'); return; }
 
   function showErr(msg) { var e = document.getElementById('err'); e.textContent = msg; e.style.display = 'block'; clearTimeout(showErr.t); showErr.t = setTimeout(function () { e.style.display = 'none'; }, 3500); }
 
   function img(src, name) {
     if (src) return '<img src="' + esc(src) + '" alt="">';
-    return '<div class="initial">' + esc((name || '?').slice(0, 1)) + '</div>';
+    return name ? '<div class="initial">' + esc(name.slice(0, 1)) + '</div>' : '';
   }
 
   // ---------- 팀 ----------
@@ -216,16 +296,18 @@
       var tm = data.teams[t];
       var ros = live.rosters[t];
       h += '<div class="team" style="top:' + TEAM_Y[i] + 'px">' +
-        '<div class="head"><span class="tname"><small>TEAM</small>' + esc(tm.name) + '</span>' +
-        '<span class="pts num" id="pts-' + t + '">' + live.points[t] + 'p</span></div>' +
-        '<div class="body">' +
-        '<div class="slot cap" style="left:' + SLOT_X[0] + 'px">' + img(tm.photo, tm.captain) + '<div class="nm">' + esc(tm.captain) + '</div></div>';
+        '<div class="head"><div class="tn">TEAM ' + esc(tm.name) + '</div>' +
+        '<div class="pt"><span class="l">포인트</span><span class="v" id="pts-' + t + '">' + live.points[t] + '</span></div></div>' +
+        '<div class="body card">' +
+        '<div class="box slot" style="left:' + SLOT_X[0] + 'px">' + img(tm.photo, tm.captain) + '</div>' +
+        '<div class="nm" style="left:' + (SLOT_X[0] - 20) + 'px;top:116px">' + esc(tm.captain) + '</div>';
       for (var k = 0; k < 3; k++) {
         var r = ros[k], p = r && data.players[r.id];
         var isNew = r && prevRosterLen[t] != null && k >= prevRosterLen[t];
-        h += '<div class="slot' + (isNew ? ' new' : '') + '" style="left:' + SLOT_X[k + 1] + 'px">';
-        if (r) h += img(p && p.photo, p && p.name) + '<div class="tag">' + r.price + 'p</div><div class="nm">' + esc(p ? p.name : '?') + '</div>';
-        h += '</div>';
+        var x = SLOT_X[k + 1];
+        h += '<div class="box slot' + (isNew ? ' new' : '') + '" style="left:' + x + 'px">' + (r ? img(p && p.photo, p && p.name) : '') + '</div>';
+        if (r) h += '<div class="tag" style="left:' + (x + 9) + 'px;top:4px">' + r.price + '</div>' +
+          '<div class="nm" style="left:' + (x - 20) + 'px;top:116px">' + esc(p ? p.name : '?') + '</div>';
       }
       h += '</div></div>';
     });
@@ -245,17 +327,12 @@
     var sig = live.cur + '|' + (p ? [p.name, p.photo.length, p.intro, p.killers.map(function (k) { return k.length; }).join(',')].join('|') : '');
     if (sig === shownSig) return;
     shownSig = sig;
-    if (!p) {
-      panel.innerHTML = '<div id="idleMsg">경매 준비 중</div>';
-      shownPid = null; return;
-    }
+    if (!p) { panel.innerHTML = '<div id="idleMsg">경매 준비 중</div>'; shownPid = null; return; }
     panel.innerHTML =
-      '<div id="photo">' + img(p.photo, p.name) + '</div>' +
-      '<div class="killer" id="k0">' + (p.killers[0] ? '<img src="' + esc(p.killers[0]) + '">' : '') + '</div>' +
-      '<div class="killer" id="k1">' + (p.killers[1] ? '<img src="' + esc(p.killers[1]) + '">' : '') + '</div>' +
-      '<div class="killer" id="k2">' + (p.killers[2] ? '<img src="' + esc(p.killers[2]) + '">' : '') + '</div>' +
-      '<div id="mostlabel">MOST<br>KILLER</div>' +
+      '<div class="box" id="photo">' + img(p.photo, p.name) + '</div>' +
       '<div id="pname">' + esc(p.name) + '</div>' +
+      '<div id="most">MOST PICK</div>' +
+      [0, 1, 2].map(function (k) { return '<div class="box killer" id="k' + k + '">' + (p.killers[k] ? '<img src="' + esc(p.killers[k]) + '">' : '') + '</div>'; }).join('') +
       '<div id="intro">' + esc(p.intro) + '</div>';
     if (shownPid !== live.cur) { panel.classList.remove('swap'); void panel.offsetWidth; panel.classList.add('swap'); }
     shownPid = live.cur;
@@ -268,18 +345,17 @@
     document.getElementById('logEmpty').style.display = (log.length || !live.cur) ? 'none' : 'flex';
     var start = Math.max(0, log.length - 4), h = '';
     var fresh = prevLogPid === live.cur ? prevLogLen : 0;
+    var pn = (data.players[live.cur] || {}).name || '';
     for (var i = start; i < log.length; i++) {
       var e = log[i], tm = data.teams[e.team] || { name: '?' };
       var cls = 'line' + (i === log.length - 1 ? ' top' : '') + (i >= fresh ? ' newl' : '');
-      h += '<div class="' + cls + '" style="color:' + A.TEAM_COLORS[e.team] + '"><span class="who">' + esc(tm.name) + ' 팀장</span> - ' +
-        esc(currentName()) + ' - <span class="amt">' + e.amount + '포인트</span></div>';
+      h += '<div class="' + cls + '" style="color:' + A.TEAM_COLORS[e.team] + '">' + esc(tm.name) + ' 팀장 - ' + esc(pn) + ' - ' + e.amount + '포인트</div>';
     }
     inner.innerHTML = h;
     prevLogLen = log.length; prevLogPid = live.cur;
   }
-  function currentName() { var p = data.players[live.cur]; return p ? p.name : ''; }
 
-  // ---------- 도장 ----------
+  // ---------- 낙찰/유찰 표시 ----------
   var stampKey = '';
   function renderStamp() {
     var st = document.getElementById('stamp');
@@ -292,7 +368,7 @@
     var p = data.players[L.id] || { name: '' };
     if (L.type === 'sold') {
       st.querySelector('.big').textContent = '낙찰!';
-      st.querySelector('.small').textContent = 'TEAM ' + (data.teams[L.team] || {}).name + '  ·  ' + p.name + '  ·  ' + L.price + 'p';
+      st.querySelector('.small').textContent = 'TEAM ' + (data.teams[L.team] || {}).name + '  ·  ' + p.name + '  ·  ' + L.price + '포인트';
       st.className = 'show sold';
     } else {
       st.querySelector('.big').textContent = '유찰';
@@ -303,9 +379,7 @@
 
   // ---------- 경매 순서 ----------
   function renderQueue() {
-    // 12칸: 순서대로 표시. 진행중 = 노란 테두리, 낙찰 = 어둡게 + 팀 이름, 유찰 = 빨간 표시
     var ids = data.order.slice(0, 12), h = '';
-    // 선수가 12명보다 많으면, 남은 선수부터 보여주기
     if (data.order.length > 12) {
       var firstPending = data.order.findIndex(function (id) { return !live.status[id] || id === live.cur; });
       var st = Math.max(0, Math.min(firstPending < 0 ? 0 : firstPending, data.order.length - 12));
@@ -313,45 +387,73 @@
     }
     var teamOf = {};
     A.TEAM_IDS.forEach(function (t) { live.rosters[t].forEach(function (r) { teamOf[r.id] = t; }); });
-    ids.forEach(function (id, i) {
-      var p = data.players[id] || { name: '?' };
-      var s = live.status[id];
-      var cls = 'q' + (id === live.cur && live.phase !== 'result' ? ' cur' : '') + (s === 'sold' ? ' sold' : '') + (s === 'unsold' ? ' unsold' : '');
-      h += '<div class="' + cls + '" style="left:' + Q_X[i] + 'px">' + img(p.photo, p.name);
-      if (s === 'sold' && teamOf[id]) h += '<div class="badge" style="background:' + A.TEAM_COLORS[teamOf[id]] + '">' + esc(data.teams[teamOf[id]].name) + '</div>';
-      if (s === 'unsold') h += '<div class="badge unsold">유찰</div>';
-      h += '<div class="qn">' + esc(p.name) + '</div></div>';
-      if (i < ids.length - 1) h += '<div class="arrow" style="left:' + (Q_X[i] + 92) + 'px"></div>';
-    });
+    for (var i = 0; i < 12; i++) {
+      var id = ids[i];
+      if (!id) { h += '<div class="box q" style="left:' + Q_X[i] + 'px"></div>'; }
+      else {
+        var p = data.players[id] || { name: '?' };
+        var s = live.status[id];
+        var cls = 'box q' + (id === live.cur && live.phase !== 'result' ? ' cur' : '') + (s === 'sold' ? ' sold' : '') + (s === 'unsold' ? ' unsold' : '');
+        h += '<div class="' + cls + '" style="left:' + Q_X[i] + 'px">' + img(p.photo, p.name);
+        if (s === 'sold' && teamOf[id]) h += '<div class="badge" style="background:' + A.TEAM_COLORS[teamOf[id]] + '">' + esc(data.teams[teamOf[id]].name) + '</div>';
+        if (s === 'unsold') h += '<div class="badge unsold">유찰</div>';
+        h += '</div><div class="qn" style="left:' + (Q_X[i] - 30) + 'px">' + esc(p.name) + '</div>';
+      }
+      if (i < 11) h += '<div class="arrow" style="left:' + (Q_X[i] + 92) + 'px"></div>';
+    }
     document.getElementById('qbody').innerHTML = h;
     var uns = data.order.filter(function (id) { return live.status[id] === 'unsold'; })
       .map(function (id) { return (data.players[id] || {}).name; });
     document.getElementById('unsoldList').textContent = uns.length ? '유찰 순서 ▸ ' + uns.join(' · ') : '';
   }
 
+  // ---------- 효과음 신호 ----------
+  var sndInit = false, lastLogKey = '', lastCur = '', warnedFor = '';
+  function sounds() {
+    var lk = live.cur + ':' + live.log.length;
+    if (sndInit) {
+      if (live.cur && live.cur !== lastCur && live.phase === 'open') SFX.next();
+      else if (live.cur === lastCur && live.log.length > 0 && lk !== lastLogKey) SFX.bid();
+    }
+    sndInit = true; lastLogKey = lk; lastCur = live.cur;
+  }
+
   // ---------- 타이머 ----------
+  function fmt(ms) {
+    var s = Math.floor(ms / 1000), cs = Math.floor((ms % 1000) / 10);
+    return (s < 10 ? '0' : '') + s + ':' + (cs < 10 ? '0' : '') + cs;
+  }
   function tick() {
     if (live && data) {
-      var t = document.getElementById('timer');
+      var t = document.getElementById('timer'), tx = document.getElementById('ttext'), gauge = document.getElementById('gauge');
       var ms = A.remainingMs(live);
-      var txt, small = false, urgent = false;
+      var txt, small = false, urgent = false, g = 0;
       if (live.phase === 'open') {
         if (!live.endsAt) { txt = '입찰 대기'; small = true; }
-        else { txt = A.fmtTime(ms); urgent = ms < 5000; }
+        else {
+          txt = fmt(ms); urgent = ms <= WARN_SEC * 1000;
+          if (ms <= GAUGE_FROM_SEC * 1000) g = ms / (Math.min(GAUGE_FROM_SEC, data.settings.timerSec) * 1000);
+          // 3초 남았을 때 경고음 (입찰로 시간이 다시 늘어나면 다음에 또 울림)
+          var wk = live.cur + ':' + live.endsAt;
+          if (ms > 0 && ms <= WARN_SEC * 1000 && warnedFor !== wk) { warnedFor = wk; SFX.warn(); }
+        }
         if (live.endsAt && ms <= 0) A.Auction.finalizeIfExpired(data);
-      } else if (live.phase === 'paused') { txt = '일시정지'; small = true; }
-      else if (live.phase === 'result') { txt = live.last && live.last.type === 'sold' ? '낙찰' : '유찰'; small = true; }
-      else { txt = A.fmtTime(data.settings.timerSec * 1000); }
-      if (t.textContent !== txt) t.textContent = txt;
-      t.classList.toggle('small', small);
+      } else if (live.phase === 'paused') {
+        txt = '일시정지'; small = true;
+      } else if (live.phase === 'result') {
+        txt = live.last && live.last.type === 'sold' ? '낙찰' : '유찰'; small = true;
+      } else { txt = fmt(data.settings.timerSec * 1000); }
+      if (tx.textContent !== txt) tx.textContent = txt;
+      tx.classList.toggle('small', small);
       t.classList.toggle('urgent', urgent);
+      gauge.style.width = (Math.max(0, Math.min(1, g)) * 100) + '%';
     }
     requestAnimationFrame(tick);
   }
 
   function render() {
     if (!data || !live) return;
-    renderTeams(); renderPanel(); renderLog(); renderStamp(); renderQueue();
+    renderTeams(); renderPanel(); renderLog(); renderStamp(); renderQueue(); sounds();
   }
 
   // ---------- 관리 버튼 (주소에 &ctl=1 이 있을 때만 작동) ----------
@@ -369,7 +471,7 @@
 
   A.DB.ready.catch(function (e) { showErr(String(e.message || e)); });
   A.DB.on('data', function (d) {
-    if (!d) { document.getElementById('idleMsg') && (document.getElementById('idleMsg').textContent = '관리자 화면에서 경매방을 먼저 만들어 주세요'); return; }
+    if (!d) { var im = document.getElementById('idleMsg'); if (im) im.textContent = '관리자 화면에서 경매방을 먼저 만들어 주세요'; return; }
     data = A.normData(d); live = A.normLive(live, data); render();
   });
   A.DB.on('live', function (l) { if (!data) { live = l; return; } live = A.normLive(l, data); render(); });

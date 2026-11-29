@@ -6,25 +6,25 @@
 <title>팀장 입찰</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@500;700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@500;600;700;800;900&family=Noto+Sans+KR:wght@500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
   :root { --bg: #140c2a; --card: #efecff; --dark: #23212a; --tag: #ffdc7c; --red: #ff2828; --accent: #7a45f0; --team: #7a45f0; }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg) url(assets/bg.jpg) center/cover fixed; color: var(--dark); font-family: 'Noto Sans KR', sans-serif; min-height: 100vh; }
+  body { margin: 0; background: var(--bg) url(assets/bg.jpg) center/cover fixed; color: var(--dark); font-family: 'Noto Sans', 'Noto Sans KR', sans-serif; min-height: 100vh; }
   .wrap { max-width: 560px; margin: 0 auto; padding: 16px; }
-  .num { font-family: 'Black Han Sans', sans-serif; font-weight: 400; }
+  .num { font-family: 'Noto Sans', 'Noto Sans KR', sans-serif; font-weight: 800; }
   .card { background: var(--card); margin-bottom: 12px; }
   .head { background: var(--dark); color: #fff; display: flex; justify-content: space-between; align-items: center; padding: 10px 16px; }
   .head .t { font-weight: 900; font-size: 18px; }
   .head .p { color: var(--tag); font-size: 26px; }
   .roster { display: flex; gap: 10px; padding: 14px 16px 12px; }
   .rs { flex: 1; text-align: center; font-size: 13px; font-weight: 700; min-width: 0; }
-  .rs .box { aspect-ratio: 1; background: var(--dark); position: relative; overflow: hidden; color: #fff; display: flex; align-items: center; justify-content: center; font-family: 'Black Han Sans'; font-size: 26px; }
+  .rs .box { aspect-ratio: 1; background: var(--dark); position: relative; overflow: hidden; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 26px; }
   .rs .box img { width: 100%; height: 100%; object-fit: cover; position: absolute; inset: 0; }
-  .rs .tag { background: var(--tag); font-family: 'Black Han Sans'; font-size: 14px; margin-bottom: -2px; position: relative; z-index: 1; }
+  .rs .tag { background: var(--tag); font-weight: 800; font-size: 14px; margin-bottom: -2px; position: relative; z-index: 1; }
   .rs .n { margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .player { display: flex; gap: 14px; padding: 14px 16px; align-items: center; }
-  .player .ph { width: 96px; height: 96px; flex: none; background: var(--dark); overflow: hidden; color: #fff; display: flex; align-items: center; justify-content: center; font-family: 'Black Han Sans'; font-size: 40px; }
+  .player .ph { width: 96px; height: 96px; flex: none; background: var(--dark); overflow: hidden; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 40px; }
   .player .ph img { width: 100%; height: 100%; object-fit: cover; }
   .player .nm { font-size: 26px; font-weight: 900; line-height: 1.2; }
   .player .st { font-size: 15px; color: #5d5875; margin-top: 4px; }
@@ -40,7 +40,7 @@
   .quick button { padding: 12px 0; font-size: 17px; font-weight: 900; border: 2px solid var(--dark); background: #fff; color: var(--dark); cursor: pointer; font-family: inherit; }
   .quick button:active { transform: scale(.96); }
   .row { display: flex; gap: 8px; }
-  input[type=number] { flex: 1; min-width: 0; font-size: 28px; padding: 10px 12px; border: 2px solid var(--dark); font-family: 'Black Han Sans'; background: #fff; color: var(--dark); }
+  input[type=number] { flex: 1; min-width: 0; font-size: 28px; padding: 10px 12px; border: 2px solid var(--dark); font-weight: 800; background: #fff; color: var(--dark); }
   .go { flex: none; padding: 0 26px; font-size: 22px; font-weight: 900; color: #fff; background: var(--accent); border: 0; cursor: pointer; font-family: inherit; }
   .go:disabled { background: #9e99b5; cursor: not-allowed; }
   .go:not(:disabled):active { transform: scale(.97); }
