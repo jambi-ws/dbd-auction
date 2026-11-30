@@ -80,8 +80,8 @@
 <input type="file" id="importFile" accept=".json,application/json" style="display:none">
 <div class="toast" id="toast"></div>
 
-<script src="config.js?v=34"></script>
-<script src="common.js?v=34"></script>
+<script src="config.js?v=35"></script>
+<script src="common.js?v=35"></script>
 <script>
 (function () {
   var A = App, esc = A.esc, DB = A.DB;
@@ -175,7 +175,7 @@
     var pvSound = false;
     try { pvSound = localStorage.getItem('pvSound') === '1'; } catch (e) {}
     function loadPreview() {
-      var ov = 'overlay.html?v=34#room=' + encodeURIComponent(A.ROOM) + '&ctl=1' + (pvSound ? '' : '&mute=1');
+      var ov = 'overlay.html?v=35#room=' + encodeURIComponent(A.ROOM) + '&ctl=1' + (pvSound ? '' : '&mute=1');
       document.getElementById('pv').innerHTML = '<iframe allow="autoplay" src="' + ov + '"></iframe>';
       document.getElementById('pvSound').textContent = pvSound ? '🔊 미리보기 소리 켜짐' : '🔇 미리보기 소리 꺼짐 (눌러서 켜기)';
     }
