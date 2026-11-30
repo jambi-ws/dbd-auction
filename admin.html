@@ -80,8 +80,8 @@
 <input type="file" id="importFile" accept=".json,application/json" style="display:none">
 <div class="toast" id="toast"></div>
 
-<script src="config.js?v=33"></script>
-<script src="common.js?v=33"></script>
+<script src="config.js?v=34"></script>
+<script src="common.js?v=34"></script>
 <script>
 (function () {
   var A = App, esc = A.esc, DB = A.DB;
@@ -134,9 +134,13 @@
       '<button id="bRevealAll">전체 한 번에 공개</button>' +
       '<span class="note" id="revInfo"></span></div>' +
       '<div class="row" style="margin-bottom:10px;padding:10px;background:#fff8e6;border:1px dashed #e0c06a">' +
-      '<b style="margin-right:4px">팀장 순서</b>' +
+      '<b style="margin-right:4px">팀장 순서 <span class="note">(경매가 끝난 뒤)</span></b>' +
       '<button class="primary" id="bTeamShuf">👑 팀장 순서 섞기</button>' +
-      '<span class="note" id="teamInfo"></span></div>' +
+      '<span class="note" id="teamInfo"></span>' +
+      '<div style="flex-basis:100%;height:0"></div>' +
+      '<b style="margin-right:4px">🏆 포인트 1위 순서 선택</b>' +
+      '<select id="swTeam"></select><select id="swPos"></select><button id="bSwap">자리 바꾸기</button>' +
+      '<span class="note" id="swInfo"></span></div>' +
       '<div class="ctl">' +
       '<button class="primary big wide" id="bNext">▶ 다음 선수 경매 시작</button>' +
       '<button class="big" id="bPause">⏸ 일시정지</button>' +
@@ -171,7 +175,7 @@
     var pvSound = false;
     try { pvSound = localStorage.getItem('pvSound') === '1'; } catch (e) {}
     function loadPreview() {
-      var ov = 'overlay.html?v=33#room=' + encodeURIComponent(A.ROOM) + '&ctl=1' + (pvSound ? '' : '&mute=1');
+      var ov = 'overlay.html?v=34#room=' + encodeURIComponent(A.ROOM) + '&ctl=1' + (pvSound ? '' : '&mute=1');
       document.getElementById('pv').innerHTML = '<iframe allow="autoplay" src="' + ov + '"></iframe>';
       document.getElementById('pvSound').textContent = pvSound ? '🔊 미리보기 소리 켜짐' : '🔇 미리보기 소리 꺼짐 (눌러서 켜기)';
     }
@@ -199,8 +203,18 @@
     document.getElementById('bShuf').onclick = function () { document.getElementById('shuffle').click(); };
     document.getElementById('bTeamShuf').onclick = function () {
       if (!A.Auction.shuffleTeams) return toast('새 버전 파일이 아직 적용되지 않았어요. Ctrl + F5로 새로고침해 주세요.', true);
+      if (live.teamSwap && !confirm('포인트 1위 팀장이 이미 자리를 바꿨어요. 다시 섞으면 그 선택도 취소됩니다. 계속할까요?')) return;
       if (!confirm('방송 화면의 팀장 순서(위→아래)를 무작위로 섞을까요?\n팀장 사진이 돌다가 위에서부터 한 명씩 자리를 잡아요.')) return;
       res(A.Auction.shuffleTeams(data)).then(function (r) { if (r && r.ok) toast('팀장 순서를 섞었습니다. 방송 화면에서 위에서부터 차례로 공개돼요.'); });
+    };
+    document.getElementById('bSwap').onclick = function () {
+      var t = document.getElementById('swTeam').value, pos = Number(document.getElementById('swPos').value);
+      if (!t) return;
+      var other = live.teamOrder[pos];
+      var msg = other === t ? 'TEAM ' + data.teams[t].name + ' 팀이 지금 자리(' + (pos + 1) + '번)를 그대로 쓰도록 확정할까요?'
+        : 'TEAM ' + data.teams[t].name + ' 팀을 ' + (pos + 1) + '번 자리로 옮기고, TEAM ' + data.teams[other].name + ' 팀과 순서를 바꿀까요?';
+      if (!confirm(msg)) return;
+      res(A.Auction.swapTop(data, t, pos)).then(function (r) { if (r && r.ok) toast('순서를 바꿨습니다.'); });
     };
     document.getElementById('bReveal').onclick = function () { res(A.Auction.revealNext(data)); };
     document.getElementById('bRevealAll').onclick = function () { res(A.Auction.revealNext(data, true)); };
@@ -382,10 +396,11 @@
       return '<div class="linkrow"><b>' + label + '</b><input type="text" readonly value="' + esc(url) + '"><button data-copy="' + esc(url) + '">복사</button><button data-open="' + esc(url) + '">열기</button></div>';
     }
     lh += lrow('OBS 방송화면', L.overlay);
+    lh += lrow('OBS 경매순서 화면', L.order);
     A.TEAM_IDS.forEach(function (t) { lh += lrow('팀장 ' + esc(data.teams[t].captain || data.teams[t].name), L.captains[t]); });
     if (!A.DEMO) lh += lrow('관리자(나만)', L.admin);
     lh += '<p class="note">' + (A.DEMO ? '체험 모드: 이 링크들을 <b>같은 브라우저의 새 탭</b>으로 열면 서로 연동됩니다. 실제 방송에서 팀장들이 각자 입찰하려면 설치 가이드의 Firebase 연결을 해 주세요.' :
-      'OBS에서는 "브라우저 소스"에 OBS 방송화면 주소를 넣고 너비 1920, 높이 1080으로 설정하세요.') + '</p>';
+      'OBS에서는 "브라우저 소스"에 OBS 방송화면 주소를 넣고 너비 1920, 높이 1080으로 설정하세요. 경매순서 화면도 같은 크기로 넣으면 됩니다 (기본 무음).') + '</p>';
     var linksEl = document.getElementById('links');
     if (linksEl.getAttribute('data-sig') !== lh) {
       linksEl.innerHTML = lh; linksEl.setAttribute('data-sig', lh);
@@ -440,7 +455,19 @@
     document.getElementById('revInfo').textContent = live.shuffleAt ? '공개 ' + rc + ' / ' + data.order.length + '명' : '아직 섞지 않음 (방송 화면의 순서 칸은 비어 있어요)';
     document.getElementById('bReveal').disabled = !live.shuffleAt || rc >= data.order.length;
     document.getElementById('bRevealAll').disabled = !live.shuffleAt || rc >= data.order.length;
-    document.getElementById('teamInfo').textContent = '현재 순서: ' + live.teamOrder.map(function (t, i) { return (i + 1) + '. ' + data.teams[t].name; }).join('  ');
+    var fin = A.Auction.isFinished(data, live);
+    document.getElementById('teamInfo').textContent = (fin ? '' : '경매가 끝나면 누를 수 있어요 · ') + '현재 순서: ' + live.teamOrder.map(function (t, i) { return (i + 1) + '. ' + data.teams[t].name; }).join('  ');
+    document.getElementById('bTeamShuf').disabled = !fin;
+    var tops = A.Auction.topTeams(live), canSw = fin && !!live.teamShuffleAt && !live.teamSwap;
+    var swT = document.getElementById('swTeam'), swP = document.getElementById('swPos'), swTv = swT.value, swPv = swP.value;
+    swT.innerHTML = tops.map(function (t) { return '<option value="' + t + '">' + esc(data.teams[t].name) + ' (' + live.points[t] + 'p)</option>'; }).join('');
+    if (tops.indexOf(swTv) >= 0) swT.value = swTv;
+    swP.innerHTML = live.teamOrder.map(function (t, i) { return '<option value="' + i + '">' + (i + 1) + '번 자리 · ' + esc(data.teams[t].name) + '</option>'; }).join('');
+    if (swPv) swP.value = swPv;
+    swT.disabled = swP.disabled = document.getElementById('bSwap').disabled = !canSw;
+    var sw = live.teamSwap;
+    document.getElementById('swInfo').textContent = sw ? '완료: ' + data.teams[sw.team].name + ' → ' + (sw.to + 1) + '번 자리' + (sw.other !== sw.team ? ' (' + data.teams[sw.other].name + '와 교체)' : ' (그대로)')
+      : !fin ? '경매가 끝난 뒤 사용' : !live.teamShuffleAt ? '먼저 팀장 순서를 섞어 주세요' : (tops.length > 1 ? '동점 팀이 있어요. 팀을 골라 주세요. ' : '') + '팀장도 자기 화면에서 직접 고를 수 있어요';
     var mt = document.getElementById('mTeam'), mk = mt.value;
     mt.innerHTML = A.TEAM_IDS.map(function (t) { return '<option value="' + t + '">' + esc(data.teams[t].name) + '</option>'; }).join(''); if (mk) mt.value = mk;
     document.getElementById('mlog').innerHTML = live.log.slice().reverse().map(function (e) {

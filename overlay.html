@@ -145,18 +145,29 @@
   .q { top: 10px; width: 64px; height: 64px; }
   .q .initial { font-size: 26px; }
   .qn { position: absolute; top: 76px; width: 124px; text-align: center; font-size: 13px; font-weight: 700; line-height: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .q.spinning { box-shadow: 0 0 0 4px #fff, 0 0 20px 6px rgba(160, 120, 255, .9); z-index: 3; }
-  .q.pop { animation: qpop .45s cubic-bezier(.2, 1.7, .4, 1); }
+  .q.spinning, .g.spinning { box-shadow: 0 0 0 4px #fff, 0 0 20px 6px rgba(160, 120, 255, .9); z-index: 3; }
+  .q.pop, .g.pop { animation: qpop .45s cubic-bezier(.2, 1.7, .4, 1); }
   @keyframes qpop { from { transform: scale(.2) rotate(-12deg); opacity: 0; } to { transform: scale(1); opacity: 1; } }
-  .q.cur { box-shadow: 0 0 0 4px var(--tag), 0 0 18px 4px rgba(255, 210, 90, .9); transform: scale(1.08); z-index: 2; }
-  .q.sold > img, .q.sold > .initial { filter: grayscale(1) brightness(.55); }
-  .q .badge {
+  .q.cur, .g.cur { box-shadow: 0 0 0 4px var(--tag), 0 0 18px 4px rgba(255, 210, 90, .9); transform: scale(1.08); z-index: 2; }
+  .q.sold > img, .q.sold > .initial, .g.sold > img, .g.sold > .initial { filter: grayscale(1) brightness(.55); }
+  .q .badge, .g .badge {
     position: absolute; left: 0; right: 0; bottom: 0; height: 20px; font-size: 12px; font-weight: 800; color: #fff; z-index: 2;
     display: flex; align-items: center; justify-content: center; white-space: nowrap; overflow: hidden;
   }
-  .q .badge.unsold { background: #e02020; }
-  .q.unsold > img, .q.unsold > .initial { filter: grayscale(.7) brightness(.7); }
+  .q .badge.unsold, .g .badge.unsold { background: #e02020; }
+  .q.unsold > img, .q.unsold > .initial, .g.unsold > img, .g.unsold > .initial { filter: grayscale(.7) brightness(.7); }
   .arrow { position: absolute; top: 34px; width: 0; height: 0; border-top: 9px solid transparent; border-bottom: 9px solid transparent; border-left: 16px solid var(--dark); }
+
+  /* ---------- 경매 순서 전용 화면 (주소에 &view=order) ---------- */
+  #grid { position: absolute; left: 417px; top: 407px; width: 1076px; height: 578px; display: none; }
+  body.vorder #grid { display: block; }
+  body.vorder #logo, body.vorder #teams, body.vorder #log, body.vorder .btn, body.vorder #timer, body.vorder #qhead, body.vorder #qbody { display: none; }
+  body.vorder #panel, body.vorder #stamp { left: 573px; top: 96px; }
+  .g .initial { font-size: 44px; }
+  .g .badge { height: 26px; font-size: 16px; }
+  .g.cur { transform: scale(1.06); }
+  .gn { position: absolute; width: 220px; text-align: center; font-size: 22px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .garrow { position: absolute; width: 0; height: 0; border-top: 18px solid transparent; border-bottom: 18px solid transparent; border-left: 34px solid #0d0b10; }
 
   #demo { position: absolute; left: 12px; top: 10px; font-size: 14px; color: #fff; background: rgba(0, 0, 0, .45); padding: 4px 10px; border-radius: 4px; }
   #err { position: absolute; left: 50%; top: 20px; transform: translateX(-50%); background: #b00020; color: #fff; padding: 10px 18px; font-size: 20px; border-radius: 6px; display: none; z-index: 9; }
@@ -194,14 +205,15 @@
 
   <div id="qhead"><span class="t">경매 순서</span><span class="u" id="unsoldList"></span></div>
   <div id="qbody" class="card"></div>
+  <div id="grid" class="card"></div>
 
   <div id="demo" style="display:none">체험 모드</div>
   <div id="soundHint">🔇 화면을 한 번 클릭하면 효과음이 켜집니다</div>
   <div id="err"></div>
 </div>
 
-<script src="config.js?v=33"></script>
-<script src="common.js?v=33"></script>
+<script src="config.js?v=34"></script>
+<script src="common.js?v=34"></script>
 <script>
 (function () {
   // ===== 쉽게 바꿀 수 있는 설정 =====
@@ -217,6 +229,9 @@
   var ctl = A.params.ctl === '1';
   var muted = A.params.mute === '1' || A.params.sound === '0';
   if (ctl) document.body.classList.add('ctl');
+  var VORDER = A.params.view === 'order';   // 경매 순서 전용 화면
+  if (VORDER) document.body.classList.add('vorder');
+  if (VORDER && A.params.sound !== '1') muted = true;   // 메인 화면과 소리가 겹치지 않게 기본은 무음 (&sound=1 이면 소리 켬)
   if (A.DEMO) document.getElementById('demo').style.display = 'block';
 
   function fit() {
@@ -320,7 +335,15 @@
   // ---------- 팀장 순서 섞기 연출 ----------
   var TEAM_SPIN_FIRST_MS = 2600;  // 섞기 후 첫 번째(맨 위) 팀장이 정해지기까지 시간
   var TEAM_GAP_MS = 1800;         // 다음 팀장이 정해지기까지 간격 (너무 빠르면 늘리세요)
-  var teamSeen = null, tspin = null, landRow = -1;
+  var teamSeen = null, tspin = null, landRow = -1, swapSeen = null, swapRows = [];
+  // 포인트 1위 팀장이 자리를 바꾸면 두 줄이 톡 튀어나오며 바뀜
+  function checkTeamSwap() {
+    var at = live.teamSwap ? live.teamSwap.at : 0;
+    if (swapSeen === null) { swapSeen = at; return; }
+    if (at === swapSeen) return;
+    swapSeen = at;
+    if (live.teamSwap) { swapRows = [live.teamSwap.from, live.teamSwap.to]; SFX.land(); }
+  }
   function checkTeamShuffle() {
     var at = live.teamShuffleAt || 0;
     if (teamSeen === null) { teamSeen = at; return; }               // 처음 열었을 때는 연출 없이
@@ -376,7 +399,7 @@
         h += '</div></div>';
         return;
       }
-      h += '<div class="team' + (i === landRow ? ' land' : '') + '" style="top:' + TEAM_Y[i] + 'px">' +
+      h += '<div class="team' + (i === landRow || swapRows.indexOf(i) >= 0 ? ' land' : '') + '" style="top:' + TEAM_Y[i] + 'px">' +
         '<div class="head"><div class="tn">TEAM ' + esc(tm.name) + '</div>' +
         '<div class="pt"><span class="l">포인트</span><span class="v" id="pts-' + t + '">' + live.points[t] + '</span></div></div>' +
         '<div class="body card">' +
@@ -483,79 +506,84 @@
   // ---------- 경매 순서 ----------
   // ---------- 순서 공개 연출 ----------
   // '순서 섞기' 후 관리자가 '순서 공개'를 누를 때마다 한 칸씩 룰렛처럼 돌다가 결정됨
-  var SPIN_MS = 2600;            // 룰렛이 도는 시간 (ms)
+  var SPIN_MS = 2600;            // 룰렛이 돌다가 첫 칸이 정해지기까지 시간 (ms)
+  var REVEAL_GAP_MS = 1800;      // '전체 한 번에 공개' 때 다음 칸이 정해지기까지 간격 (ms)
   var shownCount = 0, revealInit = false, spin = null, popIndex = -1;
   function revealTarget() { return live.shuffleAt ? Math.min(live.revealCount || 0, data.order.length) : 0; }
+  function stopSpin() { if (spin) { clearTimeout(spin.t); spin = null; } }
   function checkReveal() {
     var target = revealTarget();
     if (!revealInit) { revealInit = true; shownCount = target; return; }   // 처음 열었을 때는 연출 없이
-    if (target < shownCount || target > shownCount + 1) {                 // 섞기 다시 함 / 전체 공개 / 되돌리기
-      if (spin) { clearTimeout(spin.t); spin = null; }
-      shownCount = target; return;
-    }
-    if (target === shownCount + 1 && !spin) startSpin(shownCount);
+    var goal = spin ? spin.to : shownCount;
+    if (target < shownCount || (spin && target < spin.to)) { stopSpin(); shownCount = target; return; }  // 섞기 다시 함 / 되돌리기
+    if (target > goal) addSpin(goal, target);
   }
-  function startSpin(idx) {
-    // 아직 공개되지 않은 선수들 사진이 빠르게 돌다가 점점 느려지며 멈춤
-    var pool = data.order.slice(idx);
-    if (pool.length < 2) pool = data.order.slice();
-    var final = data.order[idx];
-    var t0 = performance.now(), k = 0;
-    spin = { idx: idx, show: pool[0] };
-    function step() {
-      if (!spin) return;
-      var el = performance.now() - t0;
-      if (el >= SPIN_MS) {
-        spin = null; shownCount = idx + 1; popIndex = idx;
-        SFX.land(); renderQueue();
-        setTimeout(function () { popIndex = -1; }, 600);
-        return;
-      }
-      var pick;
-      do { pick = pool[Math.floor(Math.random() * pool.length)]; } while (pool.length > 1 && pick === spin.show);
-      spin.show = pick; k++;
-      SFX.spinTick(k);
-      paintSpin();
-      var prog = el / SPIN_MS;
-      spin.t = setTimeout(step, 45 + Math.pow(prog, 2.2) * 330);   // 점점 느려짐
-    }
-    renderQueue();
-    step();
+  // from ~ to-1 칸이 함께 돌다가, 왼쪽(1번줄 1번칸)부터 차례로 하나씩 정해짐
+  function addSpin(from, to) {
+    var now = Date.now(), running = !!spin;
+    if (!spin) spin = { to: from, landAt: {}, show: {}, next: {}, k: 0 };
+    var t = (running && from > shownCount) ? Math.max(spin.landAt[from - 1] + REVEAL_GAP_MS, now + 600) : now + SPIN_MS;
+    for (var i = from; i < to; i++) { spin.landAt[i] = t; t += REVEAL_GAP_MS; }
+    spin.to = to;
+    if (!running) { renderQueue(); spinStep(); }
   }
+  function spinStep() {
+    if (!spin) return;
+    var now = Date.now(), landed = false;
+    while (shownCount < spin.to && now >= spin.landAt[shownCount]) { popIndex = shownCount; shownCount++; landed = true; }
+    if (landed) {
+      SFX.land();
+      var pi = popIndex; setTimeout(function () { if (popIndex === pi) popIndex = -1; }, 600);
+      if (shownCount >= spin.to) { spin = null; renderQueue(); return; }
+      renderQueue();
+    }
+    var pool = data.order.slice(shownCount); if (pool.length < 2) pool = data.order.slice();
+    var changed = false;
+    for (var i = shownCount; i < spin.to; i++) {
+      if (spin.next[i] && now < spin.next[i]) continue;
+      var pick; do { pick = pool[Math.floor(Math.random() * pool.length)]; } while (pool.length > 1 && pick === spin.show[i]);
+      spin.show[i] = pick; changed = true;
+      var prog = Math.max(0, 1 - (spin.landAt[i] - now) / 1600);   // 정해지기 직전에 점점 느려짐
+      spin.next[i] = now + 50 + Math.pow(prog, 2.2) * 330;
+    }
+    if (changed) { spin.k++; SFX.spinTick(spin.k); paintSpin(); }
+    spin.t = setTimeout(spinStep, 25);
+  }
+  function isSpinning(j) { return spin && j >= shownCount && j < spin.to; }
   function paintSpin() {
-    var box = document.getElementById('spinBox'); if (!box || !spin) return;
-    var p = data.players[spin.show] || { name: '?' };
-    box.innerHTML = img(p.photo, p.name) + tierImg(p);
-    var nm = document.getElementById('spinName'); if (nm) nm.textContent = p.name;
+    if (!spin) return;
+    for (var j = shownCount; j < spin.to; j++) {
+      var box = document.getElementById('sp-' + j); if (!box) continue;
+      var p = data.players[spin.show[j]] || { name: '?' };
+      box.innerHTML = img(p.photo, p.name) + tierImg(p);
+      var nm = document.getElementById('spn-' + j); if (nm) nm.textContent = p.name;
+    }
+  }
+
+  // 한 칸 (순서 번호 j) 그리기: cls = 'q' 또는 'g'
+  function slotHtml(j, cls, boxStyle, nmCls, nmStyle, teamOf) {
+    if (isSpinning(j)) return '<div class="box ' + cls + ' spinning" id="sp-' + j + '" style="' + boxStyle + '"></div><div class="' + nmCls + '" id="spn-' + j + '" style="' + nmStyle + '"></div>';
+    var id = j < shownCount ? data.order[j] : null;
+    if (!id) return '<div class="box ' + cls + '" style="' + boxStyle + '"></div>';
+    var p = data.players[id] || { name: '?' }, s = live.status[id];
+    var c = 'box ' + cls + (j === popIndex ? ' pop' : '') + (id === live.cur && live.phase !== 'result' ? ' cur' : '') + (s === 'sold' ? ' sold' : '') + (s === 'unsold' ? ' unsold' : '');
+    var h = '<div class="' + c + '" style="' + boxStyle + '">' + img(p.photo, p.name) + tierImg(p);
+    if (s === 'sold' && teamOf[id]) h += '<div class="badge" style="background:' + A.TEAM_COLORS[teamOf[id]] + '">' + esc(data.teams[teamOf[id]].name) + '</div>';
+    if (s === 'unsold') h += '<div class="badge unsold">유찰</div>';
+    return h + '</div><div class="' + nmCls + '" style="' + nmStyle + '">' + esc(p.name) + '</div>';
   }
 
   function renderQueue() {
-    var ids = data.order.slice(0, 12), h = '';
-    if (data.order.length > 12) {
-      var firstPending = data.order.findIndex(function (id) { return !live.status[id] || id === live.cur; });
-      var st = Math.max(0, Math.min(firstPending < 0 ? 0 : firstPending, data.order.length - 12));
-      ids = data.order.slice(st, st + 12);
-    }
     var teamOf = {};
     A.TEAM_IDS.forEach(function (t) { live.rosters[t].forEach(function (r) { teamOf[r.id] = t; }); });
-    var off = data.order.indexOf(ids[0]); if (off < 0) off = 0;
+    if (VORDER) return renderGrid(teamOf);
+    var off = 0, h = '';
+    if (data.order.length > 12) {
+      var firstPending = data.order.findIndex(function (id) { return !live.status[id] || id === live.cur; });
+      off = Math.max(0, Math.min(firstPending < 0 ? 0 : firstPending, data.order.length - 12));
+    }
     for (var i = 0; i < 12; i++) {
-      if (spin && off + i === spin.idx) {
-        h += '<div class="box q spinning" id="spinBox" style="left:' + Q_X[i] + 'px"></div><div class="qn" id="spinName" style="left:' + (Q_X[i] - 30) + 'px"></div>';
-        if (i < 11) h += '<div class="arrow" style="left:' + (Q_X[i] + 92) + 'px"></div>';
-        continue;
-      }
-      var id = off + i < shownCount ? ids[i] : null;
-      if (!id) { h += '<div class="box q" style="left:' + Q_X[i] + 'px"></div>'; }
-      else {
-        var p = data.players[id] || { name: '?' };
-        var s = live.status[id];
-        var cls = 'box q' + (i === popIndex ? ' pop' : '') + (id === live.cur && live.phase !== 'result' ? ' cur' : '') + (s === 'sold' ? ' sold' : '') + (s === 'unsold' ? ' unsold' : '');
-        h += '<div class="' + cls + '" style="left:' + Q_X[i] + 'px">' + img(p.photo, p.name) + tierImg(p);
-        if (s === 'sold' && teamOf[id]) h += '<div class="badge" style="background:' + A.TEAM_COLORS[teamOf[id]] + '">' + esc(data.teams[teamOf[id]].name) + '</div>';
-        if (s === 'unsold') h += '<div class="badge unsold">유찰</div>';
-        h += '</div><div class="qn" style="left:' + (Q_X[i] - 30) + 'px">' + esc(p.name) + '</div>';
-      }
+      h += slotHtml(off + i, 'q', 'left:' + Q_X[i] + 'px', 'qn', 'left:' + (Q_X[i] - 30) + 'px', teamOf);
       if (i < 11) h += '<div class="arrow" style="left:' + (Q_X[i] + 92) + 'px"></div>';
     }
     document.getElementById('qbody').innerHTML = h;
@@ -564,6 +592,26 @@
     data.order.forEach(function (id) { if (live.status[id] === 'unsold' && useq.indexOf(id) < 0) useq.push(id); });
     var uns = useq.map(function (id) { return (data.players[id] || {}).name; });
     document.getElementById('unsoldList').textContent = uns.length ? '유찰 순서 ▸ ' + uns.join(' · ') : '';
+  }
+
+  // 경매 순서 전용 화면: 4칸씩 줄을 나눠 크게 표시 (기본 3줄 = 12명)
+  var G_CX = [178.5, 421.5, 664.5, 906.5];   // 칸 가운데 x
+  function renderGrid(teamOf) {
+    var n = Math.max(data.order.length, 12), rows = Math.ceil(n / 4);
+    var step = rows <= 3 ? 164 : Math.floor(500 / rows), size = Math.min(111, step - 50), top0 = rows <= 3 ? 56 : 30;
+    var nmFs = Math.max(14, Math.round(22 * size / 111)), h = '';
+    for (var j = 0; j < rows * 4; j++) {
+      var r = Math.floor(j / 4), c = j % 4, x = G_CX[c] - size / 2, y = top0 + r * step;
+      var bs = 'left:' + x + 'px;top:' + y + 'px;width:' + size + 'px;height:' + size + 'px';
+      var ns = 'left:' + (G_CX[c] - 110) + 'px;top:' + (y + size + 4) + 'px;font-size:' + nmFs + 'px';
+      h += slotHtml(j, 'g', bs, 'gn', ns, teamOf);
+      if (c < 3) {
+        var ah = Math.round(18 * size / 111), aw = Math.round(34 * size / 111);
+        h += '<div class="garrow" style="left:' + ((G_CX[c] + G_CX[c + 1]) / 2 - aw / 2) + 'px;top:' + (y + size / 2 - ah) + 'px;border-top-width:' + ah + 'px;border-bottom-width:' + ah + 'px;border-left-width:' + aw + 'px"></div>';
+      }
+    }
+    document.getElementById('grid').innerHTML = h;
+    paintSpin();
   }
 
   // ---------- 효과음 신호 ----------
@@ -613,7 +661,7 @@
 
   function render() {
     if (!data || !live || !liveLoaded) return;
-    checkReveal(); checkTeamShuffle(); renderTeams(); renderPanel(); renderLog(); renderStamp(); renderQueue(); sounds();
+    checkReveal(); checkTeamShuffle(); checkTeamSwap(); renderTeams(); swapRows = []; renderPanel(); renderLog(); renderStamp(); renderQueue(); sounds();
     stampReady = true; // 화면을 처음 열었을 때 이미 낙찰 상태여도 소리는 안 나게
   }
 

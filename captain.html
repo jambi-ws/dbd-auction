@@ -96,6 +96,14 @@
   .others .tn { font-size: 13px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 2px; }
   .others .v { font-size: 19px; color: var(--dark); }
   .others > div.me { box-shadow: 0 0 0 2px var(--gold); }
+  .swap { padding: 14px; }
+  .swap p { margin: 0 0 10px; font-size: 15px; font-weight: 600; color: var(--sub); line-height: 1.5; }
+  .swap .pos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .swap .pos button { padding: 12px 6px; font-size: 16px; font-weight: 800; border: 0; background: var(--dark); color: #fff; box-shadow: inset 0 0 0 3px var(--stroke); cursor: pointer; font-family: inherit; }
+  .swap .pos button b { display: block; font-size: 13px; font-weight: 700; color: var(--tag); }
+  .swap .pos button.mine { background: var(--gold); color: var(--dark); box-shadow: none; }
+  .swap .pos button.mine b { color: var(--dark); }
+  .swap .pos button:active { transform: scale(.97); }
   .banner { color: #fff; text-align: center; padding: 6px; font-size: 13px; }
   .error-page { background: var(--light); padding: 24px; font-size: 17px; line-height: 1.6; }
   @keyframes pulse { from { filter: brightness(1); } to { filter: brightness(1.3); } }
@@ -105,8 +113,8 @@
 </head>
 <body>
 <div class="wrap" id="app"><div class="error-page">불러오는 중…</div></div>
-<script src="config.js?v=33"></script>
-<script src="common.js?v=33"></script>
+<script src="config.js?v=34"></script>
+<script src="common.js?v=34"></script>
 <script>
 (function () {
   var A = App, esc = A.esc;
@@ -146,6 +154,7 @@
     app.innerHTML =
       (A.DEMO ? '<div class="banner">체험 모드 · 같은 브라우저의 방송 화면과 연동됩니다</div>' : '') +
       '<div class="card"><div class="head"><span class="t"><i></i><span id="tn"></span></span><span class="pt"><span class="l">POINT</span><span class="v num" id="mypts"></span></span></div><div class="roster" id="roster"></div></div>' +
+      '<div class="card" id="swapCard" style="display:none"></div>' +
       '<div class="card"><div class="player" id="player"></div></div>' +
       '<div class="status"><div class="card" id="highBox"><div class="lbl">현재 최고 입찰</div><div class="v num" id="high">-</div><div class="lbl" id="highWho">&nbsp;</div></div>' +
       '<div class="timer" id="timerBox"><div id="gauge"></div><div class="lbl">남은 시간</div><div class="v num" id="timer">--:--</div><div class="lbl" id="phase">&nbsp;</div></div></div>' +
@@ -200,6 +209,7 @@
       rh += '<div class="rs"><div class="tag" style="' + (r ? '' : 'visibility:hidden') + '">' + (r ? r.price + 'p' : '-') + '</div><div class="box">' + (r ? pic(p && p.photo, p && p.name) + tierImg(p) : '') + '</div><div class="n">' + (p ? esc(p.name) : '&nbsp;') + '</div></div>';
     }
     document.getElementById('roster').innerHTML = rh;
+    renderSwap(tm);
     // 현재 선수
     var cp = live.cur && data.players[live.cur];
     var stTxt = { idle: '다음 선수를 기다리는 중', open: '경매 진행 중', paused: '일시정지', result: '' }[live.phase] || '', stCls = '';
@@ -255,6 +265,35 @@
   }
 
   var GAUGE_FROM_SEC = 3;
+  // 경매가 끝난 뒤 포인트 1위 팀장: 원하는 순서 자리를 골라 그 팀과 바꾸기
+  var TEAM_ANIM_MS = 9500, swapTimer = null, swapSig = '';
+  function renderSwap(tm) {
+    var card = document.getElementById('swapCard');
+    var ok = A.Auction.isFinished && A.Auction.isFinished(data, live) && live.teamShuffleAt && !live.teamSwap &&
+      A.Auction.topTeams(live).indexOf(team) >= 0;
+    var wait = ok ? live.teamShuffleAt + TEAM_ANIM_MS - A.DB.now() : 0;   // 방송 화면의 팀장 섞기 연출이 끝난 뒤에 보여 줌
+    if (ok && wait > 0) { clearTimeout(swapTimer); swapTimer = setTimeout(render, wait + 50); ok = false; }
+    var sig = ok ? live.teamOrder.join(',') : '';
+    if (sig === swapSig) return;
+    swapSig = sig;
+    if (!ok) { card.style.display = 'none'; card.innerHTML = ''; return; }
+    var mine = live.teamOrder.indexOf(team);
+    card.innerHTML = '<div class="head"><span class="t">🏆 순서 선택권</span></div><div class="swap">' +
+      '<p>포인트가 가장 많이 남아서 순서를 고를 수 있어요. 원하는 자리를 누르면 그 자리의 팀과 순서가 바뀌어요. (1번만)</p><div class="pos">' +
+      live.teamOrder.map(function (t, i) {
+        return '<button data-pos="' + i + '" class="' + (i === mine ? 'mine' : '') + '"><b>' + (i + 1) + '번 자리' + (i === mine ? ' · 지금 내 자리' : '') + '</b>TEAM ' + esc(data.teams[t].name) + '</button>';
+      }).join('') + '</div></div>';
+    card.style.display = '';
+    card.querySelectorAll('[data-pos]').forEach(function (b) {
+      b.onclick = function () {
+        var pos = Number(b.getAttribute('data-pos')), other = live.teamOrder[pos];
+        var q = other === team ? '지금 자리(' + (pos + 1) + '번)를 그대로 쓸까요?' : (pos + 1) + '번 자리로 옮기고 TEAM ' + data.teams[other].name + ' 팀과 순서를 바꿀까요?';
+        if (!confirm(q)) return;
+        A.Auction.swapTop(data, team, pos).then(function (r) { if (!r.ok) alert(r.err || '실패했습니다. 다시 시도해 주세요.'); });
+      };
+    });
+  }
+
   function tick() {
     if (live && data && built) {
       var el = document.getElementById('timer');

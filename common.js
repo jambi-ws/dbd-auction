@@ -194,7 +194,7 @@
     TEAM_IDS.forEach(function (t) { pts[t] = data.settings.startPoints; ros[t] = []; });
     return {
       phase: 'idle', cur: '', high: null, log: [], endsAt: 0, remain: 0,
-      status: {}, rosters: ros, points: pts, last: null, hist: [], unsoldSeq: [], teamOrder: TEAM_IDS.slice(), teamShuffleAt: 0, v: 0
+      status: {}, rosters: ros, points: pts, last: null, hist: [], unsoldSeq: [], teamOrder: TEAM_IDS.slice(), teamShuffleAt: 0, teamSwap: null, v: 0
     };
   }
 
@@ -219,6 +219,7 @@
     var to = toArr(l.teamOrder).filter(function (t) { return TEAM_IDS.indexOf(t) >= 0; });
     l.teamOrder = (to.length === TEAM_IDS.length && TEAM_IDS.every(function (t) { return to.indexOf(t) >= 0; })) ? to : TEAM_IDS.slice();
     l.teamShuffleAt = l.teamShuffleAt || 0;
+    l.teamSwap = l.teamSwap || null;
     if (l.revealCount == null) l.revealCount = l.shuffleAt ? 999 : 0;
     l.v = l.v || 0;
     return l;
@@ -450,25 +451,58 @@
     },
 
     // 팀장 순서 섞기 (방송 화면 왼쪽 팀 칸의 위→아래 순서)
+    // 경매가 끝난 뒤에만 가능
     shuffleTeams: function (data) {
+      var err = null;
       return DB.tx('live', function (l) {
+        err = null;
         l = normLive(l, data);
+        if (!isFinished(data, l)) { err = '팀장 순서 섞기는 경매가 모두 끝난 뒤에 할 수 있어요.'; return; }
         var o = TEAM_IDS.slice();
         for (var i = o.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var x = o[i]; o[i] = o[j]; o[j] = x; }
-        l.teamOrder = o; l.teamShuffleAt = DB.now(); l.v++;
+        l.teamOrder = o; l.teamShuffleAt = DB.now(); l.teamSwap = null; l.v++;
         return l;
-      }).then(function (r) { return { ok: r.committed }; });
+      }).then(function (r) { return { ok: r.committed && !err, err: err }; });
+    },
+
+    // 포인트가 가장 많이 남은 팀장이 원하는 자리(pos: 0~3)를 골라 그 팀과 순서를 바꿈 (1번만)
+    swapTop: function (data, team, pos) {
+      var err = null;
+      pos = Number(pos);
+      return DB.tx('live', function (l) {
+        err = null;
+        l = normLive(l, data);
+        if (!isFinished(data, l)) { err = '경매가 끝난 뒤에 할 수 있어요.'; return; }
+        if (!l.teamShuffleAt) { err = '먼저 팀장 순서 섞기를 해 주세요.'; return; }
+        if (l.teamSwap) { err = '순서 선택은 이미 사용했어요.'; return; }
+        if (topTeams(l).indexOf(team) < 0) { err = '포인트가 가장 많이 남은 팀장만 고를 수 있어요.'; return; }
+        if (!(pos >= 0 && pos < TEAM_IDS.length)) { err = '자리를 골라 주세요.'; return; }
+        var from = l.teamOrder.indexOf(team), other = l.teamOrder[pos];
+        l.teamOrder[from] = other; l.teamOrder[pos] = team;
+        l.teamSwap = { team: team, other: other, from: from, to: pos, at: DB.now() };
+        l.v++;
+        return l;
+      }).then(function (r) { return { ok: r.committed && !err, err: err }; });
     },
 
     resetAll: function (data) {
-      // 팀장 순서는 초기화해도 그대로 유지
-      return DB.tx('live', function (l) {
-        var f = freshLive(data);
-        if (l) { var n = normLive(l, data); f.teamOrder = n.teamOrder; f.teamShuffleAt = n.teamShuffleAt; }
-        return f;
-      });
+      return DB.tx('live', function () { return freshLive(data); });
     }
   };
+
+  // 경매가 모두 끝났는지 (모든 팀이 다 찼거나, 남은 선수가 없음)
+  function isFinished(data, l) {
+    if (!data || !l || l.phase === 'open' || l.phase === 'paused') return false;
+    var full = TEAM_IDS.every(function (t) { return (l.rosters[t] || []).length >= data.settings.perTeam; });
+    var none = data.order.length > 0 && data.order.every(function (id) { return l.status[id] === 'sold'; });
+    return full || none;
+  }
+  // 남은 포인트가 가장 많은 팀 (동점이면 여러 팀)
+  function topTeams(l) {
+    var mx = Math.max.apply(null, TEAM_IDS.map(function (t) { return l.points[t]; }));
+    return TEAM_IDS.filter(function (t) { return l.points[t] === mx; });
+  }
+  Auction.isFinished = isFinished; Auction.topTeams = topTeams;
 
   function settle(data, l) {
     var pid = l.cur;
@@ -547,6 +581,7 @@
     var out = {
       admin: b + 'admin.html#' + r + '&admin=' + data.adminCode,
       overlay: b + 'overlay.html#' + r,
+      order: b + 'overlay.html#' + r + '&view=order',
       captains: {}
     };
     TEAM_IDS.forEach(function (t) {
