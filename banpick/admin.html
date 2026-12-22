@@ -8,21 +8,21 @@
 <title>벤픽 관리자</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@500;600;800;900&family=Noto+Sans+KR:wght@500;600;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=1">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <div class="wrap" style="max-width:1200px">
   <img class="logo" src="assets/logo.png" alt="데바데 라이벌스2">
   <div id="app"><div class="glass center">불러오는 중…</div></div>
 </div>
-<script src="config.js?v=1"></script>
-<script src="data.js?v=1"></script>
-<script src="core.js?v=1"></script>
+<script src="config.js?v=3"></script>
+<script src="data.js?v=3"></script>
+<script src="core.js?v=3"></script>
 <script>
 (function () {
   var STORE = 'dbd_banpick_admin';
   var app = document.getElementById('app');
-  var db, key = BP.hashParam('a') || remembered(), conf = null, rooms = [null, null, null, null], show = false, armed = null;
+  var db, key = BP.hashParam('a') || remembered(), conf = null, rooms = [null, null, null, null], show = false, armed = null, pub = null, online = false;
 
   function remembered() { try { var v = localStorage.getItem(STORE); return /^[0-9a-f]{30}$/.test(v) ? v : null; } catch (e) { return null; } }
   function remember() { try { localStorage.setItem(STORE, key); } catch (e) {} if (location.hash !== '#a=' + key) history.replaceState(null, '', '#a=' + key); }
@@ -55,6 +55,8 @@
       conf = s.val();
       if (!conf || !conf.teams) return first('이 링크의 벤픽방을 찾을 수 없어요.<br><br>');
       remember();
+      db.ref('.info/connected').on('value', function (s) { online = !!s.val(); });
+      db.ref('rooms/bpp_' + conf.pub).on('value', function (s) { pub = s.val() || {}; render(); });
       conf.teams.forEach(function (k, i) {
         db.ref('rooms/bpt_' + k).on('value', function (s) { rooms[i] = s.val() || {}; render(); });
       });
@@ -63,14 +65,22 @@
 
   function meta(i) { return (rooms[i] && rooms[i].meta) || {}; }
   function mode() { return meta(0).themeMode || 'round'; }
-  function isLocked(r) { return !!(meta(0).lock && meta(0).lock['r' + r]); }
+  function lockCount(r) { return rooms.filter(function (x, i) { return meta(i).lock && meta(i).lock['r' + r]; }).length; }
+  function isLocked(r) { return lockCount(r) === BP.TEAMS.length; }
+  function match(id) { return BP.MATCHES.filter(function (m) { return m.id === id; })[0]; }
+  function shown(id) { var v = pub.matches && pub.matches[id]; return v && v.at ? v : null; }
+  function overlayLink() { return location.href.split('#')[0].split('?')[0].replace(/[^\/]*$/, '') + 'overlay.html#p=' + conf.pub; }
+  function filled(m) {
+    var b = BP.matchBans(m, rooms, mode());
+    return { k: b.k.theme.length + b.k.perk.length, s: b.s.theme.length + b.s.killer.length };
+  }
   function captainLink(i) { return location.href.split('#')[0].split('?')[0].replace(/[^\/]*$/, '') + 'captain.html#k=' + conf.teams[i]; }
   function when(ts) {
     return ts ? '마지막 수정 ' + new Date(ts).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '아직 기록 없음';
   }
 
   function render() {
-    if (rooms.some(function (r) { return !r; })) return;
+    if (!pub || rooms.some(function (r) { return !r; })) return;
     var h = '';
     if (location.protocol === 'file:') h += '<div class="glass panel">지금은 내 컴퓨터의 파일로 열려 있어 팀장에게 보낼 링크가 작동하지 않아요. GitHub에 올린 주소로 열어 주세요.</div>';
     h += '<div class="glass panel"><div class="line"><span class="lab">테마 벤</span>' +
@@ -78,10 +88,11 @@
       '<button class="btn' + (mode() === 'match' ? ' on' : '') + '" data-act="mode" data-v="match">경기마다 1개</button>' +
       '<span class="sub">' + (mode() === 'round' ? '같은 상대와의 두 경기에 함께 적용, 팀당 총 3개' : '살인마 경기와 생존자 경기 따로, 팀당 총 6개') + '</span></div>' +
       '<div class="line"><span class="lab">벤 마감</span>' + [1, 2, 3].map(function (r) {
-        return '<button class="btn' + (isLocked(r) ? ' on' : '') + '" data-act="lock" data-v="' + r + '">' + r + '라운드 ' + (isLocked(r) ? '마감됨' : '열림') + '</button>';
+        return '<button class="btn' + (isLocked(r) ? ' on' : '') + '" data-act="lock" data-v="' + r + '">' + r + '라운드 ' + (isLocked(r) ? '마감됨' : lockCount(r) ? '일부 마감' : '열림') + '</button>';
       }).join('') + '<span class="sub">마감하면 팀장이 그 라운드를 바꿀 수 없어요.</span></div>' +
       '<div class="line"><span class="lab">관리</span><button class="btn' + (show ? ' on' : '') + '" data-act="show">' + (show ? '벤 내용 숨기기' : '벤 내용 보기') + '</button>' +
       '<button class="btn" data-act="copyadmin">관리자 링크 복사</button><span class="sub">관리자 링크로는 모든 팀의 벤이 보여요. 팀장에게 보내지 마세요.</span></div></div>';
+    h += publicPanel();
     BP.TEAMS.forEach(function (name, i) {
       var gs = BP.groups(i, mode()), bans = rooms[i].bans, p = BP.progress(bans, gs);
       h += '<div class="glass panel team"><div class="line"><span class="tn"><span class="grad">' + BP.esc(name) + '</span></span>' +
@@ -102,6 +113,37 @@
     app.innerHTML = h;
   }
 
+  function publicPanel() {
+    var cur = pub.current || BP.MATCHES[0].id;
+    return '<div class="glass panel"><div class="line"><span class="lab">방송 공개</span><button class="btn" data-act="copyoverlay">방송 화면 주소 복사</button>' +
+      '<button class="btn" data-act="openoverlay">방송 화면 열기</button><button class="btn' + (armed === 'hideall' ? ' on' : '') + '" data-act="hideall">' +
+      (armed === 'hideall' ? '한 번 더 누르면 모두 취소돼요' : '공개 모두 취소') + '</button>' +
+      '<span class="sub">[벤 공개]를 누른 경기만 방송에 나와요. 공개하면 그 라운드의 두 팀 벤은 자동으로 마감돼요.</span></div><div class="pubs">' +
+      BP.MATCHES.map(function (m) {
+        var v = shown(m.id), f = filled(m), full = f.k === 3 && f.s === 3, b;
+        if (!v) b = '<button class="btn" data-act="reveal" data-v="' + m.id + '">' + (armed === 'reveal' + m.id ? '빈 벤 있음, 그래도 공개' : '벤 공개') + '</button>';
+        else b = (BP.bansKey(v) !== BP.bansKey(BP.matchBans(m, rooms, mode())) ? '<button class="btn warn" data-act="sync" data-v="' + m.id + '">바뀐 벤 반영</button>' : '') +
+          '<button class="btn" data-act="hide" data-v="' + m.id + '">' + (armed === 'hide' + m.id ? '한 번 더 누르면 취소' : '공개 취소') + '</button>';
+        return '<div class="pub' + (cur === m.id ? ' cur' : '') + '"><div class="ph"><b class="grad">' + m.id + '</b>' +
+          (cur === m.id ? '<span class="live">방송 중</span>' : '<button class="btn sm" data-act="air" data-v="' + m.id + '">화면에 띄우기</button>') +
+          '<span class="ps">' + (v ? '공개됨' : full ? '공개 준비됨' : '벤 덜 채움') + '</span></div>' +
+          '<p>살인마 ' + BP.esc(BP.TEAMS[m.k]) + ' <b>' + f.k + '/3</b></p><p>생존자 ' + BP.esc(BP.TEAMS[m.s]) + ' <b>' + f.s + '/3</b></p><div class="pb">' + b + '</div></div>';
+      }).join('') + '</div></div>';
+  }
+  function pubUpdate(up) {
+    if (!online) return toast('서버 연결이 끊겨 있어요. 잠시 뒤 다시 눌러 주세요.');
+    db.ref().update(up).catch(failed);
+  }
+  // 공개: 이 경기의 벤만 방송용 주소로 복사하고, 두 팀의 그 라운드를 마감
+  function reveal(id, air) {
+    var m = match(id), base = 'rooms/bpp_' + conf.pub, up = {}, v = BP.matchBans(m, rooms, mode()), old = shown(id);
+    v.at = old ? old.at : firebase.database.ServerValue.TIMESTAMP;
+    up[base + '/matches/' + id] = v;
+    if (air) up[base + '/current'] = id;
+    [m.k, m.s].forEach(function (t) { up['rooms/bpt_' + conf.teams[t] + '/meta/lock/r' + m.round] = true; });
+    pubUpdate(up);
+  }
+
   function setMeta(path, v) {
     var up = {};
     conf.teams.forEach(function (k) { up['rooms/bpt_' + k + '/meta/' + path] = v; });
@@ -117,6 +159,7 @@
     var b = e.target.closest('[data-act]');
     if (!b) return;
     var act = b.getAttribute('data-act'), v = b.getAttribute('data-v');
+    var wasArmed = armed;
     if (act !== 'reset') armed = null;
     if (act === 'create') return create();
     if (act === 'mode') setMeta('themeMode', v);
@@ -125,6 +168,21 @@
     if (act === 'copyadmin') copy(location.href, '관리자 링크를 복사했어요');
     if (act === 'copy') copy(captainLink(+v), BP.TEAMS[+v] + ' 팀장 링크를 복사했어요');
     if (act === 'open') window.open(captainLink(+v), '_blank', 'noopener');
+    var base = 'rooms/bpp_' + conf.pub, up = {};
+    if (act === 'copyoverlay') copy(overlayLink(), '방송 화면 주소를 복사했어요');
+    if (act === 'openoverlay') window.open(overlayLink(), '_blank', 'noopener');
+    if (act === 'air') { up[base + '/current'] = v; pubUpdate(up); }
+    if (act === 'reveal') {
+      var f = filled(match(v));
+      if ((f.k < 3 || f.s < 3) && wasArmed !== 'reveal' + v) armed = 'reveal' + v; else reveal(v, true);
+    }
+    if (act === 'sync') reveal(v, false);
+    if (act === 'hide') {
+      if (wasArmed !== 'hide' + v) armed = 'hide' + v; else { up[base + '/matches/' + v] = null; pubUpdate(up); }
+    }
+    if (act === 'hideall') {
+      if (wasArmed !== 'hideall') armed = 'hideall'; else { up[base] = null; pubUpdate(up); }
+    }
     if (act === 'reset') {
       if (armed !== +v) armed = +v;
       else {

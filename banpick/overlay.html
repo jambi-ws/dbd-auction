@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>벤 공개 방송 화면</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@500;600;800;900&family=Noto+Sans+KR:wght@500;600;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=3">
+<style>
+body { width: 1920px; height: 1080px; overflow: hidden; background-size: 1920px 1080px; }
+#bg { position: absolute; inset: 0; width: 1920px; height: 1080px; object-fit: cover; }
+#logo { position: absolute; left: 838px; top: 16px; width: 244px; }
+.panel1, .panel2 { position: absolute; left: 80px; width: 1760px; padding: 0; margin: 0; }
+.panel1 { top: 170px; height: 424px; }
+.panel2 { top: 612px; height: 446px; padding: 14px 16px; display: grid; grid-template: repeat(3, 1fr) / repeat(4, 1fr); gap: 10px 12px; }
+
+/* 위: 지금 경기 */
+.side { position: absolute; top: 22px; width: 764px; }
+.side.k { left: 24px; }
+.side.s { right: 24px; }
+.tbar { height: 58px; display: flex; align-items: center; gap: 22px; padding: 0 20px; border: 1px solid var(--line); box-shadow: inset 0 0 14px rgba(220, 180, 255, .35); white-space: nowrap; overflow: hidden; }
+.k .tbar { background: linear-gradient(90deg, #8c0f52, #5a0524); }
+.s .tbar { background: linear-gradient(90deg, #1c0f86, #4a1da6); }
+.tbar b { font-size: 22px; font-weight: 900; }
+.tbar .n { font-size: 25px; font-weight: 900; transform-origin: 0 50%; }
+.row { display: flex; gap: 14px; margin-top: 16px; }
+.grp h3 { margin: 0 0 8px; font-size: 18px; font-weight: 800; line-height: 26px; color: #e6dcff; text-align: center; }
+.grp > div { display: flex; gap: 14px; }
+.card { flex: none; position: relative; width: 218px; border: 3px solid rgba(150, 125, 215, .7); background: rgba(14, 6, 40, .62); overflow: hidden; }
+.card.theme { width: 300px; }
+.card .pic { width: 100%; height: 204px; aspect-ratio: auto; }
+.card .spr.killer { inset: -4px 0; }
+.card .spr.perk { inset: 6px 10px; }
+.card .cap { height: 46px; background: var(--ink); display: flex; align-items: center; justify-content: center; font-size: 21px; font-weight: 900; line-height: 1.1; text-align: center; padding: 0 6px; }
+.card .cap.long { font-size: 17px; }
+.card .q { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 84px; font-weight: 900; color: rgba(205, 184, 255, .5); }
+.card .q.none { font-size: 26px; color: #cdbcff; }
+.card.ban { border-color: var(--red); box-shadow: 0 0 18px rgba(255, 40, 40, .5); }
+.card.ban .pic::after { content: 'BAN'; position: absolute; top: 8px; right: 8px; background: var(--red); padding: 2px 12px; font-size: 19px; font-weight: 900; }
+.card .tn { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 0 12px; text-align: center; font-size: 31px; font-weight: 900; line-height: 1.2; color: var(--y2); background: rgba(8, 3, 25, .28); text-shadow: 0 2px 5px #000, 0 0 4px #000; }
+.card.spin { border-color: var(--y2); }
+.card.land { animation: land .45s cubic-bezier(.2, 1.5, .4, 1); }
+@keyframes land { 0% { transform: scale(1.18); filter: brightness(2.2); } 100% { transform: none; filter: none; } }
+.mid { position: absolute; left: 800px; width: 160px; top: 22px; text-align: center; }
+.mid .id { background: var(--ink); height: 58px; line-height: 58px; font-size: 32px; font-weight: 900; }
+.mid .vs { margin-top: 96px; font-size: 62px; font-weight: 900; line-height: 1; }
+.mid .st { margin-top: 18px; font-size: 18px; color: #e6dcff; }
+
+/* 아래: 전체 경기 */
+.cell { position: relative; border: 2px solid rgba(150, 125, 215, .45); background: rgba(14, 6, 40, .5); display: grid; grid-template: 28px 1fr / 1fr 1fr; min-width: 0; }
+.cell.cur { border-color: var(--y2); box-shadow: 0 0 14px rgba(244, 255, 77, .45); }
+.cell .cid { grid-column: 1 / -1; background: var(--ink); display: flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 900; }
+.half { min-width: 0; padding: 4px 6px 6px; }
+.half.k { background: linear-gradient(90deg, rgba(140, 15, 82, .75), rgba(90, 5, 36, .75)); }
+.half.s { background: linear-gradient(90deg, rgba(28, 15, 134, .75), rgba(74, 29, 166, .75)); }
+.half p { margin: 0 0 4px; font-size: 15px; line-height: 22px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 3px; }
+.mini { display: flex; gap: 5px; }
+.mini > span { position: relative; height: 60px; flex: 60 1 0; min-width: 0; overflow: hidden; background: rgba(8, 3, 25, .6); border: 1px solid rgba(205, 180, 255, .35); display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 900; color: rgba(205, 184, 255, .4); }
+.mini > .theme { flex-grow: 82; }
+.mini > .ban { border: 2px solid var(--red); }
+#msg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 34px; text-align: center; line-height: 1.6; }
+</style>
+</head>
+<body>
+<video id="bg" src="assets/bg_loop.mp4" poster="assets/bg.jpg" autoplay muted loop playsinline></video>
+<img id="logo" src="assets/logo.png" alt="">
+<div id="app"></div>
+<script src="config.js?v=3"></script>
+<script src="data.js?v=3"></script>
+<script src="core.js?v=3"></script>
+<script>
+// 이 화면은 rooms/bpp_<공개용 키> 만 읽습니다. 진행자가 공개한 경기의 벤만 그곳에 복사되므로,
+// 이 주소로는 아직 공개하지 않은 벤이나 팀장 링크를 알아낼 수 없습니다.
+(function () {
+  var SPIN = 1000, GAP = 250;              // 칸 하나가 돌아가는 시간, 다음 칸까지 쉬는 시간 (1000 = 1초)
+  var ORDER = [['k', 'theme', 0], ['s', 'theme', 0], ['k', 'perk', 0], ['k', 'perk', 1], ['s', 'killer', 0], ['s', 'killer', 1]];
+  var app = document.getElementById('app'), key = BP.hashParam('p'), mute = /[#&]mute=1/.test(location.hash);
+  var data = null, anim = null, ac = null, spinPrev = {};
+
+  function fail(t) { app.innerHTML = '<div id="msg">' + t + '</div>'; }
+  window.addEventListener('hashchange', function () { location.reload(); });
+  if (!key) return fail('방송 화면 주소가 올바르지 않아요.<br>관리자 화면에서 [방송 화면 주소 복사]를 다시 눌러 주세요.');
+
+  BP.connect().then(function (db) {
+    db.ref('rooms/bpp_' + key).on('value', function (s) { update(s.val() || {}); }, function () { fail('서버에서 읽지 못했어요.'); });
+  }).catch(function () { fail('서버에 연결하지 못했어요. 새로고침해 주세요.'); });
+
+  function match(id) { return BP.MATCHES.filter(function (m) { return m.id === id; })[0]; }
+  function current() { return match(data.current) || BP.MATCHES[0]; }
+  function shown(id) { return data.matches && data.matches[id] && data.matches[id].at ? data.matches[id] : null; }
+
+  function update(next) {
+    var prev = data;
+    data = next;
+    var id = current().id, now = shown(id);
+    var before = prev && prev.matches && prev.matches[id];
+    if (anim && (anim.id !== id || !now)) stop();
+    // 화면을 켠 뒤 새로 공개된 경기만 룰렛으로 보여 줌 (새로고침하면 바로 결과 표시)
+    if (prev && now && !(before && before.at) && !anim) start(id);
+    render();
+  }
+  function start(id) {
+    anim = { id: id, t0: performance.now(), landed: 0, tick: 0 };
+    anim.timer = setInterval(step, 70);
+  }
+  function stop() { clearInterval(anim.timer); anim = null; }
+  function step() {
+    var t = performance.now() - anim.t0, n = 0;
+    while (n < ORDER.length && t >= n * (SPIN + GAP) + SPIN) n++;
+    if (n > anim.landed) { anim.landed = n; land(); }
+    else if (t >= n * (SPIN + GAP) && anim.tick++ % 2 === 0) tone(900, .03, .05, 'square');
+    if (n >= ORDER.length) stop();
+    render();
+  }
+
+  // 칸 상태: 'hide' 공개 전, 'spin' 룰렛 도는 중, 'land' 방금 멈춤, 'show' 공개됨
+  function state(m, side, type, i) {
+    if (!shown(m.id)) return 'hide';
+    if (!anim || anim.id !== m.id) return 'show';
+    var at = ORDER.findIndex(function (o) { return o[0] === side && o[1] === type && o[2] === i; });
+    if (at < anim.landed) return at === anim.landed - 1 ? 'land' : 'show';
+    return performance.now() - anim.t0 >= at * (SPIN + GAP) ? 'spin' : 'hide';
+  }
+  function banned(m, side, type, i) {
+    var v = shown(m.id);
+    return BP.INDEX[type][BP.picks(v && v[side], type)[i]];
+  }
+
+  function cardHtml(m, side, type, i, st) {
+    var it = st === 'hide' ? null : banned(m, side, type, i);
+    if (st === 'spin') {
+      var l = BP.LISTS[type], r;
+      do { r = Math.floor(Math.random() * l.length); } while (r === spinPrev[type]);
+      spinPrev[type] = r; it = BP.INDEX[type][l[r][0]];
+      return '<span class="pic">' + BP.sprite(type, it.id) + '</span><div class="cap">&nbsp;</div>';
+    }
+    if (st === 'hide') return '<span class="pic"><span class="q">?</span></span><div class="cap">&nbsp;</div>';
+    if (!it) return '<span class="pic"><span class="q none">벤 없음</span></span><div class="cap">&nbsp;</div>';
+    // 테마는 기존 테마 소개 화면처럼 그림 가운데에 이름을 넣음
+    if (type === 'theme') {
+      return '<span class="pic">' + BP.sprite(type, it.id) + '<span class="tn">' + BP.esc(it.name) + '</span></span><div class="cap">' + BP.esc(it.alias) + '</div>';
+    }
+    return '<span class="pic">' + BP.sprite(type, it.id) + '</span><div class="cap' + (it.name.length > 9 ? ' long' : '') +
+      '"><span class="grad">' + BP.esc(it.name) + '</span></div>';
+  }
+  function sideHtml(m, side) {
+    var type = side === 'k' ? 'perk' : 'killer';
+    function slot(t, i) { return '<div class="card ' + t + '" data-c="' + side + '|' + t + '|' + i + '"></div>'; }
+    return '<div class="side ' + side + '"><div class="tbar"><b>' + (side === 'k' ? 'KILLER' : 'SURVIVOR') + '</b><span class="n">' + BP.esc(BP.TEAMS[m[side]]) + '</span></div>' +
+      '<div class="row"><div class="grp"><h3>테마 벤</h3><div>' + slot('theme', 0) + '</div></div><div class="grp"><h3>' + BP.TYPE_NAME[type] + ' 벤</h3><div>' +
+      slot(type, 0) + slot(type, 1) + '</div></div></div></div>';
+  }
+  function miniHtml(m, side) {
+    var type = side === 'k' ? 'perk' : 'killer', open = shown(m.id) && !(anim && anim.id === m.id);
+    return '<div class="half ' + side + '"><p>' + BP.esc(BP.TEAMS[m[side]]) + '</p><div class="mini">' +
+      [['theme', 0], [type, 0], [type, 1]].map(function (x) {
+        var it = open && banned(m, side, x[0], x[1]);
+        return '<span class="' + x[0] + (it ? ' ban' : '') + '">' + (it ? BP.sprite(x[0], it.id) : open ? '-' : '?') + '</span>';
+      }).join('') + '</div></div>';
+  }
+
+  var frame = '', board = '';
+  function render() {
+    var m = current();
+    if (frame !== m.id) {
+      frame = m.id; board = '';
+      app.innerHTML = '<div class="glass panel1">' + sideHtml(m, 'k') + '<div class="mid"><div class="id"><span class="grad">' + m.id +
+        '</span></div><div class="vs"><span class="grad">VS</span></div><div class="st" id="st"></div></div>' + sideHtml(m, 's') + '</div><div class="glass panel2" id="board"></div>';
+      fit();
+    }
+    app.querySelectorAll('[data-c]').forEach(function (el) {
+      var c = el.getAttribute('data-c').split('|'), st = state(m, c[0], c[1], +c[2]), it = banned(m, c[0], c[1], +c[2]);
+      var sig = st === 'spin' ? Math.random() : (st === 'hide' ? 'hide' : 'show' + (it ? it.id : ''));
+      if (el._sig === sig) return;
+      el._sig = sig;
+      el.className = 'card ' + c[1] + (st === 'spin' ? ' spin' : '') + (st === 'land' ? ' land' : '') + ((st === 'land' || st === 'show') && it ? ' ban' : '');
+      el.innerHTML = cardHtml(m, c[0], c[1], +c[2], st);
+    });
+    document.getElementById('st').textContent = !shown(m.id) ? '벤 공개 전' : anim ? '벤 공개 중' : '벤 공개 완료';
+    var h = BP.MATCHES.map(function (x) {
+      return '<div class="cell' + (x.id === m.id ? ' cur' : '') + '"><div class="cid"><span class="grad">' + x.id + '</span></div>' + miniHtml(x, 'k') + miniHtml(x, 's') + '</div>';
+    }).join('');
+    if (h !== board) { board = h; document.getElementById('board').innerHTML = h; }
+  }
+  // 긴 팀 이름은 칸에 맞게 줄임
+  function fit() {
+    app.querySelectorAll('.tbar .n').forEach(function (n) {
+      n.style.transform = '';
+      var room = n.parentNode.clientWidth - 24 - (n.offsetLeft - n.parentNode.offsetLeft);
+      if (n.offsetWidth > room) n.style.transform = 'scale(' + room / n.offsetWidth + ')';
+    });
+  }
+  if (document.fonts) document.fonts.ready.then(fit);
+  if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', fit);
+
+  function tone(freq, dur, vol, type, to) {
+    if (mute) return;
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      if (ac.state !== 'running') { ac.resume(); return; }
+      var o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
+      o.type = type; o.frequency.setValueAtTime(freq, t);
+      if (to) o.frequency.exponentialRampToValueAtTime(to, t + dur);
+      g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+      o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + dur);
+    } catch (e) {}
+  }
+  function land() { tone(190, .35, .5, 'sine', 45); tone(620, .12, .12, 'sawtooth', 160); }
+})();
+</script>
+</body>
+</html>

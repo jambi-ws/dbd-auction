@@ -3,7 +3,8 @@
 // 저장 구조 (팀마다 추측할 수 없는 별도 주소를 써서 서로 볼 수 없음)
 //   rooms/bpa_<관리자 비밀키> : { teams: [팀별 비밀키 4개], pub, themeMode, createdAt }
 //   rooms/bpt_<팀 비밀키>     : { meta: {team, themeMode, lock: {r1, r2, r3}}, bans: {그룹: [코드]}, updatedAt }
-//   pub 은 나중에 만들 방송용 공개 화면이 읽을 주소 (공개된 벤만 복사해 넣는 용도, 지금은 미사용)
+//   rooms/bpp_<pub>            : { current: 'R1M1', matches: { R1M1: {at, k: {theme, perk}, s: {theme, killer}} } }
+//     방송 화면(overlay.html)은 bpp 만 읽음. 관리자가 [벤 공개]를 누른 경기만 복사해 넣고, 다른 키는 절대 넣지 않음
 (function () {
   var SIZE = { theme: 1, killer: 2, perk: 2 };
   var TYPE_NAME = { theme: '테마', killer: '살인마', perk: '생존자 퍽' };
@@ -77,6 +78,22 @@
     return { n: n, all: all };
   }
 
+  // 한 경기에서 두 팀이 벤한 것 (방송 화면으로 복사하는 모양). rooms: 팀 순서대로의 bpt 값
+  function matchBans(m, rooms, themeMode) {
+    var out = {};
+    ['k', 's'].forEach(function (side) {
+      var bans = (rooms[m[side]] || {}).bans, type = side === 'k' ? 'perk' : 'killer';
+      out[side] = { theme: picks(bans, themeMode === 'match' ? 'theme_' + m.id : 'theme_R' + m.round) };
+      out[side][type] = picks(bans, type + '_' + m.id);
+    });
+    return out;
+  }
+  // 비교용 문자열. Firebase 는 빈 목록을 저장하지 않으므로 picks 로 맞춤
+  function bansKey(v) {
+    v = v || {};
+    return JSON.stringify([picks(v.k, 'theme'), picks(v.k, 'perk'), picks(v.s, 'theme'), picks(v.s, 'killer')]);
+  }
+
   function sprite(type, id) {
     var it = INDEX[type][id], c = SHEET[type][0], r = SHEET[type][1];
     if (!it) return '';
@@ -129,7 +146,7 @@
 
   Object.assign(BP, {
     LISTS: LISTS, INDEX: INDEX, TYPE_NAME: TYPE_NAME,
-    groups: groups, picks: picks, usedElsewhere: usedElsewhere, applyToggle: applyToggle, progress: progress,
+    groups: groups, picks: picks, usedElsewhere: usedElsewhere, applyToggle: applyToggle, progress: progress, matchBans: matchBans, bansKey: bansKey,
     sprite: sprite, matches: matches, esc: esc, secret: secret, hashParam: hashParam, connect: connect
   });
 })();
