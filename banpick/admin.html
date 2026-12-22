@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>벤픽 관리자</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@500;600;800;900&family=Noto+Sans+KR:wght@500;600;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+<div class="wrap" style="max-width:1200px">
+  <img class="logo" src="assets/logo.png" alt="데바데 라이벌스2">
+  <div id="app"><div class="glass center">불러오는 중…</div></div>
+</div>
+<script src="config.js?v=1"></script>
+<script src="data.js?v=1"></script>
+<script src="core.js?v=1"></script>
+<script>
+(function () {
+  var STORE = 'dbd_banpick_admin';
+  var app = document.getElementById('app');
+  var db, key = BP.hashParam('a') || remembered(), conf = null, rooms = [null, null, null, null], show = false, armed = null;
+
+  function remembered() { try { var v = localStorage.getItem(STORE); return /^[0-9a-f]{30}$/.test(v) ? v : null; } catch (e) { return null; } }
+  function remember() { try { localStorage.setItem(STORE, key); } catch (e) {} if (location.hash !== '#a=' + key) history.replaceState(null, '', '#a=' + key); }
+  function note(html) { app.innerHTML = '<div class="glass center">' + html + '</div>'; }
+  function toast(t) {
+    var el = document.createElement('div'); el.className = 'toast'; el.textContent = t; document.body.appendChild(el);
+    setTimeout(function () { el.remove(); }, 2200);
+  }
+  function failed() { toast('저장하지 못했어요. 인터넷 연결을 확인해 주세요.'); }
+  window.addEventListener('hashchange', function () { location.reload(); });
+
+  BP.connect().then(function (d) { db = d; if (key) openRoom(); else first(); })
+    .catch(function () { note('서버에 연결하지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.'); });
+
+  function first(extra) {
+    note((extra || '') + '<b>벤픽방을 만들면 팀장 4명의 개별 링크가 생겨요.</b><br><span class="sub">한 번만 만들면 되고, 이 브라우저가 방을 기억해요.</span><br><br><button class="btn on" data-act="create">벤픽방 만들기</button>');
+  }
+
+  function create() {
+    key = BP.secret();
+    var teams = BP.TEAMS.map(BP.secret), up = {};
+    up['rooms/bpa_' + key] = { teams: teams, pub: BP.secret(), themeMode: 'round', createdAt: firebase.database.ServerValue.TIMESTAMP };
+    teams.forEach(function (k, i) { up['rooms/bpt_' + k] = { meta: { team: i, themeMode: 'round' } }; });
+    note('만드는 중…');
+    db.ref().update(up).then(openRoom, function () { key = null; first('방을 만들지 못했어요. 다시 눌러 주세요.<br><br>'); });
+  }
+
+  function openRoom() {
+    db.ref('rooms/bpa_' + key).once('value').then(function (s) {
+      conf = s.val();
+      if (!conf || !conf.teams) return first('이 링크의 벤픽방을 찾을 수 없어요.<br><br>');
+      remember();
+      conf.teams.forEach(function (k, i) {
+        db.ref('rooms/bpt_' + k).on('value', function (s) { rooms[i] = s.val() || {}; render(); });
+      });
+    }).catch(function () { note('서버에서 읽지 못했어요. 새로고침해 주세요.'); });
+  }
+
+  function meta(i) { return (rooms[i] && rooms[i].meta) || {}; }
+  function mode() { return meta(0).themeMode || 'round'; }
+  function isLocked(r) { return !!(meta(0).lock && meta(0).lock['r' + r]); }
+  function captainLink(i) { return location.href.split('#')[0].split('?')[0].replace(/[^\/]*$/, '') + 'captain.html#k=' + conf.teams[i]; }
+  function when(ts) {
+    return ts ? '마지막 수정 ' + new Date(ts).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '아직 기록 없음';
+  }
+
+  function render() {
+    if (rooms.some(function (r) { return !r; })) return;
+    var h = '';
+    if (location.protocol === 'file:') h += '<div class="glass panel">지금은 내 컴퓨터의 파일로 열려 있어 팀장에게 보낼 링크가 작동하지 않아요. GitHub에 올린 주소로 열어 주세요.</div>';
+    h += '<div class="glass panel"><div class="line"><span class="lab">테마 벤</span>' +
+      '<button class="btn' + (mode() === 'round' ? ' on' : '') + '" data-act="mode" data-v="round">상대 팀마다 1개</button>' +
+      '<button class="btn' + (mode() === 'match' ? ' on' : '') + '" data-act="mode" data-v="match">경기마다 1개</button>' +
+      '<span class="sub">' + (mode() === 'round' ? '같은 상대와의 두 경기에 함께 적용, 팀당 총 3개' : '살인마 경기와 생존자 경기 따로, 팀당 총 6개') + '</span></div>' +
+      '<div class="line"><span class="lab">벤 마감</span>' + [1, 2, 3].map(function (r) {
+        return '<button class="btn' + (isLocked(r) ? ' on' : '') + '" data-act="lock" data-v="' + r + '">' + r + '라운드 ' + (isLocked(r) ? '마감됨' : '열림') + '</button>';
+      }).join('') + '<span class="sub">마감하면 팀장이 그 라운드를 바꿀 수 없어요.</span></div>' +
+      '<div class="line"><span class="lab">관리</span><button class="btn' + (show ? ' on' : '') + '" data-act="show">' + (show ? '벤 내용 숨기기' : '벤 내용 보기') + '</button>' +
+      '<button class="btn" data-act="copyadmin">관리자 링크 복사</button><span class="sub">관리자 링크로는 모든 팀의 벤이 보여요. 팀장에게 보내지 마세요.</span></div></div>';
+    BP.TEAMS.forEach(function (name, i) {
+      var gs = BP.groups(i, mode()), bans = rooms[i].bans, p = BP.progress(bans, gs);
+      h += '<div class="glass panel team"><div class="line"><span class="tn"><span class="grad">' + BP.esc(name) + '</span></span>' +
+        '<span class="tag"><span class="grad">' + p.n + ' / ' + p.all + '</span></span></div><div class="line">' +
+        '<button class="btn" data-act="copy" data-v="' + i + '">팀장 링크 복사</button><button class="btn" data-act="open" data-v="' + i + '">팀장 화면 열기</button>' +
+        '<button class="btn' + (armed === i ? ' on' : '') + '" data-act="reset" data-v="' + i + '">' + (armed === i ? '한 번 더 누르면 모두 지워져요' : '이 팀 벤 초기화') + '</button>' +
+        '<span class="sub">' + when(rooms[i].updatedAt) + '</span></div>';
+      if (show) {
+        h += '<div class="bans">' + [1, 2, 3].map(function (r) {
+          return '<div><h4>ROUND ' + r + '</h4>' + gs.filter(function (g) { return g.round === r; }).map(function (g) {
+            var n = BP.picks(bans, g.key).map(function (id) { var it = BP.INDEX[g.type][id]; return it ? BP.esc(it.name) : '?'; });
+            return '<p><b>' + g.label.replace('·', ', ') + ' ' + BP.TYPE_NAME[g.type] + '</b> ' + (n.join(', ') || '미정') + '</p>';
+          }).join('') + '</div>';
+        }).join('') + '</div>';
+      }
+      h += '</div>';
+    });
+    app.innerHTML = h;
+  }
+
+  function setMeta(path, v) {
+    var up = {};
+    conf.teams.forEach(function (k) { up['rooms/bpt_' + k + '/meta/' + path] = v; });
+    if (path === 'themeMode') up['rooms/bpa_' + key + '/themeMode'] = v;
+    db.ref().update(up).catch(failed);
+  }
+  function copy(text, done) {
+    function manual() { window.prompt('아래 주소를 복사하세요', text); }
+    if (navigator.clipboard) navigator.clipboard.writeText(text).then(function () { toast(done); }, manual); else manual();
+  }
+
+  app.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-act]');
+    if (!b) return;
+    var act = b.getAttribute('data-act'), v = b.getAttribute('data-v');
+    if (act !== 'reset') armed = null;
+    if (act === 'create') return create();
+    if (act === 'mode') setMeta('themeMode', v);
+    if (act === 'lock') setMeta('lock/r' + v, isLocked(v) ? null : true);
+    if (act === 'show') show = !show;
+    if (act === 'copyadmin') copy(location.href, '관리자 링크를 복사했어요');
+    if (act === 'copy') copy(captainLink(+v), BP.TEAMS[+v] + ' 팀장 링크를 복사했어요');
+    if (act === 'open') window.open(captainLink(+v), '_blank', 'noopener');
+    if (act === 'reset') {
+      if (armed !== +v) armed = +v;
+      else {
+        armed = null;
+        db.ref('rooms/bpt_' + conf.teams[+v]).update({ bans: null, updatedAt: null }).then(function () { toast('초기화했어요'); }, failed);
+      }
+    }
+    render();
+  });
+})();
+</script>
+</body>
+</html>

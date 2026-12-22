@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>팀장 벤 기록</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@500;600;800;900&family=Noto+Sans+KR:wght@500;600;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+<div class="wrap">
+  <img class="logo" src="assets/logo.png" alt="데바데 라이벌스2">
+  <div id="app"><div class="glass center">불러오는 중…</div></div>
+</div>
+<div class="modal" id="modal" hidden></div>
+<script src="config.js?v=1"></script>
+<script src="data.js?v=1"></script>
+<script src="core.js?v=1"></script>
+<script>
+(function () {
+  var key = BP.hashParam('k');
+  var app = document.getElementById('app'), modal = document.getElementById('modal');
+  var room = null, ref = null, online = false, saving = 0, open = null, query = '', msg = null, saveErr = false;
+
+  function fail(html) { closePicker(); app.innerHTML = '<div class="glass center">' + html + '</div>'; }
+  window.addEventListener('hashchange', function () { location.reload(); });
+  if (!key) return fail('링크가 올바르지 않아요.<br>운영자에게 받은 <b>팀장 전용 링크</b>로 다시 들어와 주세요.');
+
+  BP.connect().then(function (db) {
+    ref = db.ref('rooms/bpt_' + key);
+    db.ref('.info/connected').on('value', function (s) { online = !!s.val(); status(); });
+    ref.on('value', function (s) {
+      room = s.val();
+      if (!room || !room.meta) return fail('벤픽방을 찾을 수 없어요.<br>운영자에게 링크를 다시 받아 주세요.');
+      render();
+      if (open) {
+        var now = groups().filter(function (g) { return g.key === open.key; })[0];
+        if (!now || locked(now)) closePicker(); else { open = now; paint(); }
+      }
+    }, function () { fail('서버에서 읽지 못했어요. 새로고침해 주세요.'); });
+  }).catch(function () { fail('서버에 연결하지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.'); });
+
+  function groups() { return BP.groups(room.meta.team, room.meta.themeMode); }
+  function locked(g) { return !!(room.meta.lock && room.meta.lock['r' + g.round]); }
+
+  function status() {
+    var el = document.getElementById('save');
+    if (!el) return;
+    var bad = !online || saveErr;
+    el.className = 'save' + (bad ? ' bad' : '');
+    el.textContent = !online ? '연결 끊김, 다시 연결 중' : saveErr ? '저장 실패' : saving ? '저장 중…' : '자동 저장됨 ✓';
+  }
+
+  function slots(g) {
+    var ids = BP.picks(room.bans, g.key), out = '', dis = locked(g) ? ' disabled' : '';
+    for (var i = 0; i < g.size; i++) {
+      var it = ids[i] && BP.INDEX[g.type][ids[i]];
+      out += '<button class="slot ' + g.type + '" data-open="' + g.key + '"' + dis + '><span class="pic ' + g.type + '">' +
+        (it ? BP.sprite(g.type, it.id) + '<span class="nm"><span class="grad">' + BP.esc(it.name) + '</span></span>'
+            : '<span class="plus"><i>+</i>' + BP.TYPE_NAME[g.type] + ' 벤</span>') + '</span></button>';
+    }
+    return out;
+  }
+
+  function render() {
+    var t = room.meta.team, gs = groups(), p = BP.progress(room.bans, gs), perMatch = room.meta.themeMode === 'match';
+    var focus = document.activeElement && document.activeElement.getAttribute('data-open');
+    var h = '<div class="glass me"><div class="name"><span class="grad">' + BP.esc(BP.TEAMS[t]) + '</span></div>' +
+      '<div class="count"><span class="grad">' + p.n + ' / ' + p.all + '</span></div><div class="save" id="save"></div></div>';
+    [1, 2, 3].forEach(function (r) {
+      var rg = gs.filter(function (g) { return g.round === r; });
+      var ms = rg.filter(function (g) { return g.type !== 'theme'; });
+      var m0 = ms[0].match, foe = m0.k === t ? m0.s : m0.k;
+      h += '<section class="glass round"><div class="rhead"><span class="tag"><span class="grad">ROUND ' + r + '</span></span>' +
+        '<span class="vs">VS ' + BP.esc(BP.TEAMS[foe]) + '</span>' + (locked(rg[0]) ? '<span class="lock">벤 마감</span>' : '') +
+        '</div><div class="cols' + (perMatch ? ' two' : '') + '">';
+      if (!perMatch) {
+        h += '<div><div class="bar t"><b class="grad">테마 벤</b><span class="what">1개</span></div><div class="slots">' + slots(rg[0]) + '</div>' +
+          '<div class="sub note">' + rg[0].label.replace('·', ', ') + ' 두 경기에 모두 적용돼요.</div></div>';
+      }
+      ms.forEach(function (g) {
+        var surv = g.type === 'killer';
+        h += '<div><div class="bar ' + (surv ? 's' : 'k') + '"><b class="grad">' + g.match.id + '</b><b>' + (surv ? 'SURVIVOR' : 'KILLER') +
+          '</b><span class="what">' + (surv ? '살인마 2종 벤' : '생존자 퍽 2개 벤') + '</span></div>';
+        if (perMatch) {
+          var tg = rg.filter(function (x) { return x.type === 'theme' && x.match === g.match; })[0];
+          h += '<div class="slots">' + slots(tg) + slots(g) + '</div>';
+        } else h += '<div class="slots">' + slots(g) + '</div>';
+        h += '</div>';
+      });
+      h += '</div></section>';
+    });
+    h += '<div class="sub">한 번 벤한 테마, 살인마, 퍽은 다른 경기에서 다시 벤할 수 없어요. 마감 전까지는 언제든 바꿀 수 있고, 이 링크를 받은 사람만 내용을 볼 수 있으니 다른 팀에 공유하지 마세요.</div>';
+    app.innerHTML = h;
+    if (focus && !open) { var b = app.querySelector('[data-open="' + focus + '"]'); if (b) b.focus(); }
+    status();
+  }
+
+  app.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-open]');
+    if (!b) return;
+    open = groups().filter(function (g) { return g.key === b.getAttribute('data-open'); })[0];
+    query = ''; msg = null;
+    modal.innerHTML = '<div class="sheet" role="dialog" aria-modal="true"><div class="shead"><span class="tag ttl"><span class="grad" id="ttl"></span></span>' +
+      '<input id="q" type="search" placeholder="이름 검색 (초성, 영어 가능)" autocomplete="off"><button class="done" id="done">완료</button></div>' +
+      '<div class="msg" id="msg" aria-live="polite"></div><div class="grid ' + open.type + '" id="grid"></div></div>';
+    modal.hidden = false;
+    document.body.style.overflow = 'hidden';
+    paint();
+    var q = document.getElementById('q');
+    q.addEventListener('input', function () { query = q.value; paint(); document.getElementById('grid').scrollTop = 0; });
+    if (window.matchMedia('(hover: hover)').matches) q.focus(); else document.getElementById('done').focus();
+  });
+
+  function closePicker() {
+    if (!open) return;
+    var k = open.key;
+    open = null; modal.hidden = true; modal.innerHTML = '';
+    document.body.style.overflow = '';
+    var b = app.querySelector('[data-open="' + k + '"]');
+    if (b) b.focus();
+  }
+
+  function paint() {
+    var ids = BP.picks(room.bans, open.key), used = BP.usedElsewhere(room.bans, groups(), open);
+    var focus = document.activeElement && document.activeElement.getAttribute('data-id');
+    document.getElementById('ttl').textContent = open.label.replace('·', ', ') + ' ' + BP.TYPE_NAME[open.type] + ' 벤 ' + ids.length + '/' + open.size;
+    var m = document.getElementById('msg');
+    m.className = 'msg' + (msg ? ' bad' : '');
+    m.textContent = msg || (ids.length ? '선택: ' + ids.map(function (i) { return BP.INDEX[open.type][i].name; }).join(', ') + ' (다시 누르면 빠져요)' : open.size + '개를 골라 주세요.');
+    var h = '';
+    BP.LISTS[open.type].forEach(function (it) {
+      if (!BP.matches(it, query)) return;
+      var u = used[it[0]], sel = ids.indexOf(it[0]) >= 0;
+      h += '<button class="it ' + open.type + (sel ? ' sel' : '') + (u ? ' used' : '') + '" data-id="' + it[0] + '"' + (u ? ' disabled' : '') +
+        ' aria-pressed="' + sel + '"><span class="pic ' + open.type + '" style="width:100%">' + BP.sprite(open.type, it[0]) + '</span><span class="cap">' + BP.esc(it[1]) +
+        (open.type === 'theme' ? '<small>' + BP.esc(it[2]) + '</small>' : '') + '</span>' + (u ? '<span class="where">' + u + '에서 벤함</span>' : '') + '</button>';
+    });
+    document.getElementById('grid').innerHTML = h || '<div class="none">검색 결과가 없어요.</div>';
+    if (focus) { var f = modal.querySelector('[data-id="' + focus + '"]'); if (f) f.focus({ preventScroll: true }); }
+  }
+
+  function toggle(gkey, id) {
+    if (!online) { msg = '서버 연결이 끊겨 저장할 수 없어요. 잠시 뒤 다시 눌러 주세요.'; paint(); return; }
+    var err = null;
+    msg = null; saving++; saveErr = false; status();
+    ref.transaction(function (cur) {
+      err = null;
+      if (cur === null) return null; // 서버 값을 아직 못 받은 첫 시도. 받은 뒤 다시 실행됨
+      var r = BP.applyToggle(cur, gkey, id, firebase.database.ServerValue.TIMESTAMP);
+      if (r.err) { err = r.err; return undefined; }
+      return r.room;
+    }, null, false).catch(function () { err = '저장하지 못했어요. 다시 눌러 주세요.'; saveErr = true; })
+      .then(function () { saving--; status(); if (err) { msg = err; if (open) paint(); } });
+  }
+
+  modal.addEventListener('click', function (e) {
+    if (e.target === modal || e.target.closest('#done')) return closePicker();
+    var b = e.target.closest('[data-id]');
+    if (b && open) toggle(open.key, b.getAttribute('data-id'));
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closePicker(); });
+})();
+</script>
+</body>
+</html>
