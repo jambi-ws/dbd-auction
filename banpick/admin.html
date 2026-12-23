@@ -8,16 +8,16 @@
 <title>벤픽 관리자</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@500;600;800;900&family=Noto+Sans+KR:wght@500;600;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 <div class="wrap" style="max-width:1200px">
   <img class="logo" src="assets/logo.png" alt="데바데 라이벌스2">
   <div id="app"><div class="glass center">불러오는 중…</div></div>
 </div>
-<script src="config.js?v=4"></script>
-<script src="data.js?v=4"></script>
-<script src="core.js?v=4"></script>
+<script src="config.js?v=5"></script>
+<script src="data.js?v=5"></script>
+<script src="core.js?v=5"></script>
 <script>
 (function () {
   var STORE = 'dbd_banpick_admin';
@@ -67,6 +67,14 @@
   function mode() { return meta(0).themeMode || 'round'; }
   function lockCount(r) { return rooms.filter(function (x, i) { return meta(i).lock && meta(i).lock['r' + r]; }).length; }
   function isLocked(r) { return lockCount(r) === BP.TEAMS.length; }
+  function allLocked() { return [1, 2, 3].every(isLocked); }
+  // 마감은 한 번에, 다시 열기는 실수로 풀리지 않게 두 번 눌러야 함
+  function toggleLock(v, wasArmed) {
+    var rounds = v === 'all' ? [1, 2, 3] : [+v], open = rounds.every(isLocked), up = {};
+    if (open && wasArmed !== 'lock' + v) { armed = 'lock' + v; return; }
+    conf.teams.forEach(function (k) { rounds.forEach(function (r) { up['rooms/bpt_' + k + '/meta/lock/r' + r] = open ? null : true; }); });
+    pubUpdate(up);
+  }
   function match(id) { return BP.MATCHES.filter(function (m) { return m.id === id; })[0]; }
   function shown(id) { var v = pub.matches && pub.matches[id]; return v && v.at ? v : null; }
   function overlayLink() { return location.href.split('#')[0].split('?')[0].replace(/[^\/]*$/, '') + 'overlay.html#p=' + conf.pub; }
@@ -87,9 +95,10 @@
       '<button class="btn' + (mode() === 'round' ? ' on' : '') + '" data-act="mode" data-v="round">상대 팀마다 1개</button>' +
       '<button class="btn' + (mode() === 'match' ? ' on' : '') + '" data-act="mode" data-v="match">경기마다 1개</button>' +
       '<span class="sub">' + (mode() === 'round' ? '같은 상대와의 두 경기에 함께 적용, 팀당 총 3개' : '살인마 경기와 생존자 경기 따로, 팀당 총 6개') + '</span></div>' +
-      '<div class="line"><span class="lab">벤 마감</span>' + [1, 2, 3].map(function (r) {
-        return '<button class="btn' + (isLocked(r) ? ' on' : '') + '" data-act="lock" data-v="' + r + '">' + r + '라운드 ' + (isLocked(r) ? '마감됨' : lockCount(r) ? '일부 마감' : '열림') + '</button>';
-      }).join('') + '<span class="sub">마감하면 팀장이 그 라운드를 바꿀 수 없어요.</span></div>' +
+      '<div class="line"><span class="lab">벤 마감</span><button class="btn' + (allLocked() ? ' on' : '') + '" data-act="lock" data-v="all">' +
+      (armed === 'lockall' ? '한 번 더 누르면 모두 열려요' : allLocked() ? '전체 마감됨' : '전체 마감') + '</button>' + [1, 2, 3].map(function (r) {
+        return '<button class="btn' + (isLocked(r) ? ' on' : '') + '" data-act="lock" data-v="' + r + '">' + r + '라운드 ' + (armed === 'lock' + r ? '한 번 더 누르면 열려요' : isLocked(r) ? '마감됨' : lockCount(r) ? '일부 마감' : '열림') + '</button>';
+      }).join('') + '<span class="sub">마감하면 팀장이 벤을 바꿀 수 없어요. 다시 열 때는 두 번 누르세요.</span></div>' +
       '<div class="line"><span class="lab">관리</span><button class="btn' + (show ? ' on' : '') + '" data-act="show">' + (show ? '벤 내용 숨기기' : '벤 내용 보기') + '</button>' +
       '<button class="btn" data-act="copyadmin">관리자 링크 복사</button><span class="sub">관리자 링크로는 모든 팀의 벤이 보여요. 팀장에게 보내지 마세요.</span></div></div>';
     h += publicPanel();
@@ -163,7 +172,7 @@
     if (act !== 'reset') armed = null;
     if (act === 'create') return create();
     if (act === 'mode') setMeta('themeMode', v);
-    if (act === 'lock') setMeta('lock/r' + v, isLocked(v) ? null : true);
+    if (act === 'lock') toggleLock(v, wasArmed);
     if (act === 'show') show = !show;
     if (act === 'copyadmin') copy(location.href, '관리자 링크를 복사했어요');
     if (act === 'copy') copy(captainLink(+v), BP.TEAMS[+v] + ' 팀장 링크를 복사했어요');

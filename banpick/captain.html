@@ -8,7 +8,7 @@
 <title>팀장 벤 기록</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@500;600;800;900&family=Noto+Sans+KR:wght@500;600;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 <div class="wrap">
@@ -16,9 +16,9 @@
   <div id="app"><div class="glass center">불러오는 중…</div></div>
 </div>
 <div class="modal" id="modal" hidden></div>
-<script src="config.js?v=4"></script>
-<script src="data.js?v=4"></script>
-<script src="core.js?v=4"></script>
+<script src="config.js?v=5"></script>
+<script src="data.js?v=5"></script>
+<script src="core.js?v=5"></script>
 <script>
 (function () {
   var key = BP.hashParam('k');
@@ -38,11 +38,15 @@
       render();
       if (open) {
         var now = groups().filter(function (g) { return g.key === open.key; })[0];
-        if (!now || locked(now)) closePicker(); else { open = now; paint(); }
+        if (!now || locked(now)) { closePicker(); toast('관리자가 벤을 마감해서 더 바꿀 수 없어요.'); } else { open = now; paint(); }
       }
     }, function () { fail('서버에서 읽지 못했어요. 새로고침해 주세요.'); });
   }).catch(function () { fail('서버에 연결하지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.'); });
 
+  function toast(t) {
+    var el = document.createElement('div'); el.className = 'toast'; el.textContent = t; document.body.appendChild(el);
+    setTimeout(function () { el.remove(); }, 4000);
+  }
   function groups() { return BP.groups(room.meta.team, room.meta.themeMode); }
   function locked(g) { return !!(room.meta.lock && room.meta.lock['r' + g.round]); }
 
@@ -70,6 +74,7 @@
     var focus = document.activeElement && document.activeElement.getAttribute('data-open');
     var h = '<div class="glass me"><div class="name"><span class="grad">' + BP.esc(BP.TEAMS[t]) + '</span></div>' +
       '<div class="count"><span class="grad">' + p.n + ' / ' + p.all + '</span></div><div class="save" id="save"></div></div>';
+    if (gs.every(locked)) h += '<div class="closed">벤픽이 마감되었어요. 더 이상 수정할 수 없어요.</div>';
     [1, 2, 3].forEach(function (r) {
       var rg = gs.filter(function (g) { return g.round === r; });
       var ms = rg.filter(function (g) { return g.type !== 'theme'; });
