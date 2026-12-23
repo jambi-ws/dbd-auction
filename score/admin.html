@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>내전 점수 조작</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:ital,wght@0,600;0,800;0,900;1,600;1,800;1,900&family=Noto+Sans+KR:wght@600;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=1">
+<style>
+body { min-height: 100vh; background: #0d0626 url(assets/bg.jpg) center/cover fixed; }
+:focus-visible { outline: 3px solid var(--y2); outline-offset: 2px; }
+.wrap { max-width: 1160px; margin: 0 auto; padding: 18px 16px 40px; }
+.top { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.top input { font-size: 24px; font-weight: 900; flex: 1; min-width: 0; }
+input { background: rgba(10, 4, 30, .55); border: 1px solid var(--line); padding: 8px 12px; width: 100%; }
+.net { font-size: 14px; white-space: nowrap; color: #ddd0ff; }
+.net.bad { background: var(--red); color: #fff; padding: 6px 12px; }
+.btn { background: var(--ink); padding: 11px 18px; border: 1px solid var(--line); }
+.btn:hover { border-color: var(--y2); }
+.btn.hot, .btn.arm { background: var(--red); border-color: transparent; }
+.sub { font-size: 14px; font-weight: 600; color: #ddd0ff; line-height: 1.6; }
+.now { display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap; margin-bottom: 12px; }
+.now b { font-size: 24px; font-weight: 900; background: var(--ink); padding: 6px 22px; }
+.teams { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.team { padding: 14px; min-width: 0; }
+.team input { font-size: 20px; font-weight: 900; }
+.sum { display: flex; align-items: center; justify-content: space-between; margin: 10px 0; }
+.sum .role { padding: 6px 16px; border: 1px solid var(--line); font-size: 18px; }
+.sum .tot { font-size: 58px; line-height: 1; font-weight: 900; }
+.sum .g { font-size: 15px; text-align: right; color: #ddd0ff; }
+.cnt { display: grid; grid-template-columns: 1fr 64px 62px 112px; align-items: center; gap: 10px; background: rgba(14, 6, 40, .55); padding: 10px 12px; margin-top: 10px; }
+.cnt .n { font-size: 20px; line-height: 1.3; }
+.cnt .n small { display: block; font-size: 13px; font-weight: 600; color: #ddd0ff; }
+.cnt .v { font-size: 42px; line-height: 1; font-weight: 900; text-align: center; }
+.cnt button { height: 72px; font-size: 32px; font-weight: 900; border: 1px solid var(--line); background: var(--ink); touch-action: manipulation; }
+.cnt button.plus { background: #5f35ad; }
+.cnt button.plus.why { font-size: 15px; line-height: 1.3; }
+.cnt button:hover:not(:disabled) { border-color: var(--y2); }
+.cnt button:disabled { cursor: not-allowed; opacity: .45; }
+.box { padding: 14px; margin-top: 14px; }
+.line { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.games { display: grid; gap: 6px; margin-bottom: 12px; }
+.game { display: grid; grid-template-columns: 90px 1fr auto; gap: 10px; align-items: center; background: rgba(14, 6, 40, .5); border: 2px solid transparent; padding: 8px 12px; text-align: left; width: 100%; font-size: 16px; }
+.game:hover { border-color: var(--line); }
+.game.cur { border-color: var(--y2); }
+.game .d { font-size: 14px; font-weight: 600; color: #ddd0ff; min-width: 0; overflow-wrap: anywhere; }
+.game .p { font-size: 20px; font-weight: 900; white-space: nowrap; }
+.center { max-width: 600px; margin: 12vh auto 0; padding: 30px; text-align: center; line-height: 1.7; }
+.toast { position: fixed; left: 50%; bottom: 30px; transform: translateX(-50%); background: var(--ink); border: 1px solid var(--y2); padding: 12px 24px; z-index: 9; max-width: 92vw; }
+@media (max-width: 760px) {
+  .teams { gap: 8px; }
+  .team { padding: 8px; }
+  .team input { font-size: 16px; padding: 8px; }
+  .sum .role { font-size: 14px; padding: 4px 8px; }
+  .sum .tot { font-size: 40px; }
+  .sum .g { font-size: 12px; }
+  .cnt { grid-template-columns: 1fr 1.5fr; padding: 8px; gap: 8px; }
+  .cnt .n { font-size: 17px; }
+  .cnt .v { font-size: 36px; text-align: right; }
+}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><div class="glass center">불러오는 중…</div></div>
+<script src="config.js?v=1"></script>
+<script src="core.js?v=1"></script>
+<script>
+(function () {
+  var STORE = 'dbd_score_admin', app = document.getElementById('app');
+  var db, key = SC.hashParam('a') || remembered(), pub, room = null, online = false, armed = null, armTimer;
+
+  function remembered() { try { var v = localStorage.getItem(STORE); return /^[0-9a-f]{30}$/.test(v) ? v : null; } catch (e) { return null; } }
+  function $(id) { return document.getElementById(id); }
+  function note(h) { app.innerHTML = '<div class="glass center">' + h + '</div>'; }
+  function toast(t) {
+    document.querySelectorAll('.toast').forEach(function (x) { x.remove(); });
+    var el = document.createElement('div'); el.className = 'toast'; el.setAttribute('role', 'status'); el.textContent = t; document.body.appendChild(el);
+    setTimeout(function () { el.remove(); }, 2400);
+  }
+  window.addEventListener('hashchange', function () { location.reload(); });
+
+  SC.connect().then(function (d) { db = d; if (key) open(); else first(); })
+    .catch(function () { note('서버에 연결하지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.'); });
+
+  function first(extra) {
+    note((extra || '') + '<b>점수판을 만들면 바로 시작할 수 있어요.</b><br><span class="sub">한 번만 만들면 되고, 이 브라우저가 점수판을 기억해요.</span><br><br><button class="btn hot" data-act="create">점수판 만들기</button>');
+  }
+  function create() {
+    key = SC.secret(); pub = SC.secret();
+    var up = {};
+    up['rooms/sca_' + key] = { pub: pub };
+    up['rooms/scp_' + pub] = SC.fresh();
+    note('만드는 중…');
+    db.ref().update(up).then(open, function () { key = null; first('만들지 못했어요. 다시 눌러 주세요.<br><br>'); });
+  }
+  function open() {
+    db.ref('rooms/sca_' + key).once('value').then(function (s) {
+      pub = s.val() && s.val().pub;
+      if (!pub) return first('이 링크의 점수판을 찾을 수 없어요.<br><br>');
+      try { localStorage.setItem(STORE, key); } catch (e) {}
+      if (location.hash !== '#a=' + key) history.replaceState(null, '', '#a=' + key);
+      skeleton();
+      db.ref('.info/connected').on('value', function (s) { online = !!s.val(); net(); });
+      db.ref('rooms/scp_' + pub).on('value', function (s) { room = s.val(); render(); });
+    }).catch(function () { note('서버에서 읽지 못했어요. 새로고침해 주세요.'); });
+  }
+
+  // 동작을 서버의 최신 값에 적용
+  function run(act) {
+    var args = [].slice.call(arguments, 1);
+    if (!online) return toast('서버 연결이 끊겨 있어요. 잠시 뒤 다시 눌러 주세요.');
+    db.ref('rooms/scp_' + pub).transaction(function (r) {
+      if (r) SC.ACTIONS[act].apply(null, [r].concat(args));
+      return r;
+    }).catch(function () { toast('저장하지 못했어요. 인터넷 연결을 확인해 주세요.'); });
+  }
+
+  function skeleton() {
+    function team(t) {
+      return '<div class="glass team"><input id="n_' + t + '" data-name="' + t + '" maxlength="20" autocomplete="off" aria-label="' + (t === 'a' ? '왼쪽' : '오른쪽') + ' 팀 이름"><div id="t_' + t + '"></div></div>';
+    }
+    app.innerHTML = '<div class="top"><input id="title" maxlength="24" autocomplete="off" aria-label="점수판 제목"><span class="net" id="net"></span></div>' +
+      '<div class="now" id="now"></div><div class="teams">' + team('a') + team('b') + '</div>' +
+      '<div class="glass box" id="list"></div>' +
+      '<div class="glass box"><div class="line">' +
+      '<button class="btn" data-act="copy" data-v="full">전체 점수판 주소 복사</button>' +
+      '<button class="btn" data-act="copy" data-v="bar">게임 위 점수바 주소 복사</button>' +
+      '<button class="btn" data-act="view">점수판 열기</button>' +
+      '<button class="btn" data-act="copyadmin">조작 링크 복사</button></div>' +
+      '<div class="sub" style="margin-top:8px">점수판과 점수바 주소는 보기 전용이라 참가자에게 보내도 돼요. 조작 링크는 점수를 같이 올릴 사람에게만 보내세요.</div></div>';
+  }
+  function net() { var n = $('net'); n.textContent = online ? '연결됨' : '연결 끊김'; n.className = 'net' + (online ? '' : ' bad'); }
+  function setInput(el, v) { if (document.activeElement !== el) el.value = v; }
+
+  function render() {
+    if (!room || !room.games) return note('점수판 데이터가 없어요. 새로고침해 주세요.');
+    var foc = document.activeElement && document.activeElement.getAttribute('data-f');
+    var l = SC.ids(room), cur = SC.current(room), g = room.games[cur], no = l.indexOf(cur) + 1;
+    setInput($('title'), room.title || '');
+    $('now').innerHTML = '<b><span class="grad">' + no + '경기</span></b><button class="btn" data-f="swap" data-act="swap">살인마 / 생존자 바꾸기</button>';
+    ['a', 'b'].forEach(function (t) {
+      var sd = SC.sideOf(g, t);
+      setInput($('n_' + t), SC.name(room, t));
+      $('t_' + t).innerHTML = '<div class="sum"><span class="role ' + sd + '-bg">' + SC.SIDE[sd].name + '</span><div><div class="tot"><span class="grad">' + SC.total(room, t) +
+        '</span></div><div class="g">이번 경기 +' + SC.points(g, t) + '</div></div></div>' + SC.SIDE[sd].items.map(function (f) {
+          var r = SC.RULE[f], why = SC.blocked(g, f), v = SC.num(g, f);
+          return '<div class="cnt"><div class="n">' + r.name + '<small>1' + r.unit + '당 ' + r.pt + '점</small></div><div class="v">' + v + '</div>' +
+            '<button data-f="-' + f + '" data-act="minus" data-v="' + f + '" aria-label="' + r.name + ' 빼기"' + (v ? '' : ' disabled') + '>−</button>' +
+            '<button class="plus' + (why ? ' why' : '') + '" data-f="+' + f + '" data-act="plus" data-v="' + f + '" aria-label="' + r.name + ' 더하기"' + (why ? ' disabled>' + why : '>+') + '</button></div>';
+        }).join('') + '</div>';
+    });
+    $('list').innerHTML = '<div class="games">' + l.map(function (id, i) {
+      var x = room.games[id], s = x.k === 'a' ? 'b' : 'a';
+      return '<button class="game' + (id === cur ? ' cur' : '') + '" data-f="' + id + '" data-act="select" data-v="' + id + '"><span>' + (i + 1) + '경기</span><span class="d">살인마 ' +
+        SC.esc(SC.name(room, x.k)) + ': 갈고리 ' + SC.num(x, 'hook') + ', 처치 ' + SC.num(x, 'kill') + '<br>생존자 ' + SC.esc(SC.name(room, s)) + ': 발전기 ' + SC.num(x, 'gen') + ', 탈출 ' + SC.num(x, 'esc') +
+        '</span><span class="p">' + SC.points(x, 'a') + ' : ' + SC.points(x, 'b') + '</span></button>';
+    }).join('') + '</div><div class="line"><button class="btn hot" data-f="next" data-act="next">다음 경기 (역할 교대)</button>' +
+      (l.length > 1 ? arm('remove', no + '경기 삭제', '한 번 더 누르면 삭제돼요') : '') + arm('reset', '새 내전 시작', '한 번 더 누르면 점수가 모두 지워져요') +
+      '<span class="sub">지난 경기를 누르면 그 경기 점수를 고칠 수 있어요.</span></div>';
+    if (foc) { var el = document.querySelector('[data-f="' + foc + '"]'); if (el) el.focus({ preventScroll: true }); }
+  }
+  function arm(act, a, b) { return '<button class="btn' + (armed === act ? ' arm' : '') + '" data-f="' + act + '" data-act="' + act + '">' + (armed === act ? b : a) + '</button>'; }
+
+  function link(v) { return location.href.split('#')[0].split('?')[0].replace(/[^\/]*$/, '') + 'overlay.html#p=' + pub + (v === 'bar' ? '&view=bar' : ''); }
+  function copy(text, done) {
+    function manual() { window.prompt('아래 주소를 복사하세요', text); }
+    if (navigator.clipboard) navigator.clipboard.writeText(text).then(function () { toast(done); }, manual); else manual();
+  }
+
+  app.addEventListener('change', function (e) {
+    var v = e.target.value.trim();
+    if (e.target.id === 'title') run('title', v);
+    else if (e.target.dataset.name) run('name', e.target.dataset.name, v);
+  });
+  app.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.tagName === 'INPUT') e.target.blur(); });
+  app.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-act]');
+    if (!b) return;
+    var act = b.getAttribute('data-act'), v = b.getAttribute('data-v'), was = armed;
+    if (act === 'create') return create();
+    armed = null; clearTimeout(armTimer);
+    var cur = SC.current(room), l = SC.ids(room);
+    if (act === 'plus') run('add', cur, v, 1);
+    if (act === 'minus') run('add', cur, v, -1);
+    if (act === 'swap') run('swap', cur);
+    if (act === 'select') run('select', v);
+    if (act === 'next') {
+      if (l[l.length - 1] === cur && SC.isEmpty(room.games[cur])) toast('이번 경기에 아직 점수가 없어요.');
+      else run('next');
+    }
+    if (act === 'remove' || act === 'reset') {
+      if (was === act) run(act, cur);
+      else { armed = act; armTimer = setTimeout(function () { armed = null; render(); }, 4000); }
+    }
+    if (act === 'copy') copy(link(v), v === 'bar' ? '점수바 주소를 복사했어요' : '점수판 주소를 복사했어요');
+    if (act === 'copyadmin') copy(location.href, '조작 링크를 복사했어요');
+    if (act === 'view') window.open(link('full'), '_blank', 'noopener');
+    render();
+  });
+})();
+</script>
+</body>
+</html>

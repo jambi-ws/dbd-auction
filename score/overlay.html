@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1920">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>내전 점수판</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:ital,wght@0,600;0,800;0,900;1,600;1,800;1,900&family=Noto+Sans+KR:wght@600;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=1">
+<style>
+html { overflow: hidden; }
+#stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; transform-origin: 0 0; }
+.full { background: #0d0626; }
+#bg { position: absolute; inset: 0; width: 1920px; height: 1080px; object-fit: cover; }
+.fitbox { min-width: 0; overflow: hidden; }
+.fit { display: inline-block; white-space: nowrap; transform-origin: 0 50%; }
+.pop { animation: pop .5s cubic-bezier(.2, 1.5, .4, 1); }
+@keyframes pop { 0% { transform: scale(1.3); filter: brightness(1.8); } 100% { transform: none; filter: none; } }
+.gain { position: absolute; background: var(--red); padding: 6px 20px; font-weight: 900; white-space: nowrap; animation: gain 2.2s ease-out forwards; }
+@keyframes gain { 0% { opacity: 0; translate: 0 16px; } 12%, 75% { opacity: 1; translate: 0 0; } 100% { opacity: 0; translate: 0 -14px; } }
+
+/* 전체 점수판 */
+#title { position: absolute; left: 160px; right: 160px; top: 44px; height: 90px; text-align: center; font-size: 60px; line-height: 90px; font-weight: 900; }
+#title .fit { transform-origin: 50% 50%; }
+.p1 { position: absolute; left: 80px; top: 160px; width: 1760px; height: 580px; }
+.side { position: absolute; top: 28px; width: 724px; }
+.side.a { left: 28px; } .side.b { right: 28px; }
+.bar { height: 82px; display: flex; align-items: center; gap: 20px; padding: 0 24px; border: 1px solid var(--line); box-shadow: inset 0 0 14px rgba(220, 180, 255, .35); }
+.bar .fitbox { flex: 1; font-size: 38px; font-weight: 900; }
+.bar .role { font-size: 24px; white-space: nowrap; }
+.tot { height: 230px; display: flex; align-items: center; justify-content: center; font-size: 210px; font-weight: 900; line-height: 1; }
+.stat { height: 92px; display: grid; grid-template-columns: 116px 1fr 90px 100px; align-items: center; background: rgba(14, 6, 40, .62); padding: 0 24px; margin-top: 10px; font-size: 28px; }
+.stat .c { font-size: 34px; font-weight: 900; text-align: right; }
+.stat .c small { font-size: 22px; }
+.stat .pt { font-size: 34px; font-weight: 900; text-align: right; }
+.pips { display: flex; gap: 6px; }
+.pips i { height: 26px; flex: 0 1 44px; border: 2px solid rgba(205, 180, 255, .55); }
+.pips i.on { background: var(--y2); border-color: var(--y2); }
+.k .pips i.on { background: var(--red); border-color: var(--red); }
+.mid { position: absolute; left: 780px; width: 200px; top: 28px; text-align: center; }
+.mid .id { background: var(--ink); height: 82px; line-height: 82px; font-size: 38px; font-weight: 900; }
+.mid .vs { height: 230px; line-height: 230px; font-size: 76px; font-weight: 900; }
+.p2 { position: absolute; left: 80px; top: 766px; width: 1760px; height: 262px; padding: 18px; }
+table { width: 100%; height: 100%; border-collapse: separate; border-spacing: 6px; table-layout: fixed; }
+th { background: var(--ink); font-size: 22px; font-weight: 800; height: 50px; }
+th.nm, th.sum { width: 300px; } th.sum { width: 150px; }
+td { background: rgba(14, 6, 40, .55); text-align: center; font-size: 34px; font-weight: 900; padding: 0; }
+td.nm { font-size: 26px; text-align: left; padding: 0 16px; }
+td.sum { font-size: 40px; background: var(--ink); }
+td.now, th.now { outline: 2px solid var(--y2); }
+
+/* 게임 위 점수바 (배경 투명) */
+.bv { position: absolute; left: 410px; top: 14px; width: 1100px; display: grid; grid-template-columns: 1fr 130px 1fr; }
+.bv .t { height: 70px; display: flex; align-items: center; gap: 14px; padding: 0 0 0 18px; border: 1px solid var(--line); min-width: 0; }
+.bv .t.b { flex-direction: row-reverse; padding: 0 18px 0 0; }
+.bv .fitbox { flex: 1; font-size: 27px; font-weight: 900; }
+.bv .b .fitbox { text-align: right; }
+.bv .role { font-size: 17px; white-space: nowrap; }
+.bv .tot { height: 100%; width: 112px; flex: none; font-size: 50px; background: var(--ink); }
+.bv .m { background: var(--ink); height: 70px; line-height: 70px; text-align: center; font-size: 25px; font-weight: 900; }
+.bv .d { height: 36px; line-height: 36px; background: rgba(14, 6, 40, .86); font-size: 19px; text-align: center; white-space: pre; }
+.bv .d b { color: var(--y2); font-weight: 900; }
+#msg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 34px; text-align: center; line-height: 1.6; }
+</style>
+</head>
+<body>
+<div id="stage"><div id="app"></div></div>
+<script src="config.js?v=1"></script>
+<script src="core.js?v=1"></script>
+<script>
+(function () {
+  var MAX_COLS = 8;                         // 경기별 표에 나오는 최대 경기 수. 넘으면 앞 경기들은 한 칸으로 합침
+  var stage = document.getElementById('stage'), app = document.getElementById('app');
+  var key = SC.hashParam('p'), bar = /[#&]view=bar/.test(location.hash), room = null;
+  if (!bar) {
+    stage.className = 'full';
+    stage.insertAdjacentHTML('afterbegin', '<video id="bg" src="assets/bg_loop.mp4" poster="assets/bg.jpg" autoplay muted loop playsinline></video>');
+    document.body.style.background = '#0d0626';
+  }
+  // 일반 브라우저로 열었을 때 창 크기에 맞춤. OBS 1920x1080 에서는 1배
+  function scale() {
+    var s = bar ? innerWidth / 1920 : Math.min(innerWidth / 1920, innerHeight / 1080);
+    stage.style.transform = s === 1 ? '' : 'translate(' + (innerWidth - 1920 * s) / 2 + 'px,' + (bar ? 0 : (innerHeight - 1080 * s) / 2) + 'px) scale(' + s + ')';
+  }
+  scale(); window.addEventListener('resize', scale);
+  window.addEventListener('hashchange', function () { location.reload(); });
+
+  // 점수바는 게임 화면 위에 올라가므로 오류 문구를 띄우지 않음
+  function fail(t) { if (!bar) app.innerHTML = '<div id="msg">' + t + '</div>'; }
+  if (!key) return fail('점수판 주소가 올바르지 않아요.<br>조작 화면에서 주소를 다시 복사해 주세요.');
+  SC.connect().then(function (db) {
+    db.ref('rooms/scp_' + key).on('value', function (s) {
+      var prev = room; room = s.val();
+      if (!room || !room.games) { room = null; app.innerHTML = ''; return fail('점수판을 찾을 수 없어요.'); }
+      app.innerHTML = bar ? barHtml() : fullHtml();
+      SC.fit('.fit');
+      if (prev) effects(prev);
+    }, function () { fail('서버에서 읽지 못했어요.'); });
+  }).catch(function () { fail('서버에 연결하지 못했어요. 새로고침해 주세요.'); });
+
+  function nameHtml(t) { return '<div class="fitbox"><span class="fit">' + SC.esc(SC.name(room, t)) + '&nbsp;</span></div>'; }
+  function no() { return SC.ids(room).indexOf(SC.current(room)) + 1; }
+  function totHtml(t) { return '<div class="tot" id="tot_' + t + '"><span class="grad">' + SC.total(room, t) + '</span></div>'; }
+
+  function sideHtml(t) {
+    var g = room.games[SC.current(room)], sd = SC.sideOf(g, t);
+    return '<div class="side ' + t + ' ' + sd + '"><div class="bar ' + sd + '-bg">' + nameHtml(t) + '<span class="role">' + SC.SIDE[sd].name + '</span></div>' + totHtml(t) +
+      SC.SIDE[sd].items.map(function (f) {
+        var r = SC.RULE[f], v = SC.num(g, f), p = '';
+        for (var i = 0; i < r.max; i++) p += '<i' + (i < v ? ' class="on"' : '') + '></i>';
+        return '<div class="stat"><span>' + r.name + '</span><div class="pips">' + p + '</div><span class="c">' + v + '<small>' + r.unit + '</small></span><span class="pt"><span class="grad">+' + v * r.pt + '</span></span></div>';
+      }).join('') + '</div>';
+  }
+  function fullHtml() {
+    var l = SC.ids(room), cur = SC.current(room), skip = l.length > MAX_COLS ? l.length - MAX_COLS + 1 : 0;
+    // 앞 경기를 합쳐도 지금 보여 주는 경기는 항상 따로 표시
+    if (l.indexOf(cur) < skip) skip = l.indexOf(cur);
+    var show = l.slice(skip, skip + (l.length > MAX_COLS ? MAX_COLS - 1 : MAX_COLS)), rest = l.slice(skip + show.length);
+    function range(a, b) { return a === b ? a + '경기' : a + '~' + b + '경기'; }
+    function sum(ids, t) { return ids.reduce(function (n, id) { return n + SC.points(room.games[id], t); }, 0); }
+    var head = (skip ? '<th>' + range(1, skip) + '</th>' : '') + show.map(function (id, i) { return '<th' + (id === cur ? ' class="now"' : '') + '>' + (skip + i + 1) + '경기</th>'; }).join('') +
+      (rest.length ? '<th>' + range(skip + show.length + 1, l.length) + '</th>' : '');
+    function row(t) {
+      return '<tr><td class="nm">' + nameHtml(t) + '</td>' + (skip ? '<td>' + sum(l.slice(0, skip), t) + '</td>' : '') +
+        show.map(function (id) { return '<td class="' + SC.sideOf(room.games[id], t) + '-bg' + (id === cur ? ' now' : '') + '">' + SC.points(room.games[id], t) + '</td>'; }).join('') +
+        (rest.length ? '<td>' + sum(rest, t) + '</td>' : '') + '<td class="sum"><span class="grad">' + SC.total(room, t) + '</span></td></tr>';
+    }
+    return '<div id="title"><span class="fit grad">' + SC.esc(room.title || '') + '</span></div><div class="glass p1">' + sideHtml('a') +
+      '<div class="mid"><div class="id"><span class="grad">' + no() + '경기</span></div><div class="vs"><span class="grad">VS</span></div></div>' + sideHtml('b') + '</div>' +
+      '<div class="glass p2"><table><tr><th class="nm">경기별 점수</th>' + head + '<th class="sum">합계</th></tr>' + row('a') + row('b') + '</table></div>';
+  }
+  function barHtml() {
+    var g = room.games[SC.current(room)];
+    function team(t) { var sd = SC.sideOf(g, t); return '<div class="t ' + t + ' ' + sd + '-bg">' + nameHtml(t) + '<span class="role">' + SC.SIDE[sd].name + '</span>' + totHtml(t) + '</div>'; }
+    function det(t) { return '<div class="d">' + SC.SIDE[SC.sideOf(g, t)].items.map(function (f) { return SC.RULE[f].name + ' <b>' + SC.num(g, f) + '</b>'; }).join('     ') + '</div>'; }
+    return '<div class="bv">' + team('a') + '<div class="m"><span class="grad">' + no() + '경기</span></div>' + team('b') + det('a') + '<div></div>' + det('b') + '</div>';
+  }
+
+  // 점수가 오르면 숫자를 튕기고 무엇으로 몇 점을 얻었는지 잠깐 표시
+  function effects(prev) {
+    var cur = SC.current(room), g = room.games[cur], old = prev.games && prev.games[cur];
+    ['a', 'b'].forEach(function (t) {
+      if (SC.total(room, t) !== SC.total(prev, t)) document.getElementById('tot_' + t).classList.add('pop');
+      if (!old || SC.current(prev) !== cur || old.k !== g.k) return;
+      SC.SIDE[SC.sideOf(g, t)].items.forEach(function (f) {
+        var d = SC.num(g, f) - SC.num(old, f);
+        if (d <= 0) return;
+        document.querySelectorAll('.gain.' + t).forEach(function (x) { x.remove(); });
+        var el = document.createElement('div');
+        el.className = 'gain ' + t; el.textContent = SC.RULE[f].name + ' +' + d * SC.RULE[f].pt;
+        el.style.cssText = bar ? 'top:130px;font-size:24px;' + (t === 'a' ? 'left:410px' : 'right:410px') : 'top:300px;font-size:32px;' + (t === 'a' ? 'left:108px' : 'right:108px');
+        stage.appendChild(el);
+        setTimeout(function () { el.remove(); }, 2200);
+      });
+    });
+  }
+  function refit() { SC.fit('.fit'); }
+  if (document.fonts) { document.fonts.ready.then(refit); if (document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', refit); }
+})();
+</script>
+</body>
+</html>

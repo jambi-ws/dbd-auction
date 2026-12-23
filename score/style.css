@@ -1,0 +1,11 @@
+:root { --ink: #141400; --y1: #fffde0; --y2: #f4ff4d; --line: rgba(205, 180, 255, .5); --red: #ff2a2a;
+  --kill: linear-gradient(90deg, #8c0f52, #5a0524); --surv: linear-gradient(90deg, #1c0f86, #4a1da6); }
+* { box-sizing: border-box; }
+body { margin: 0; color: #fff; font-family: 'Noto Sans', 'Noto Sans KR', sans-serif; font-weight: 800; font-style: italic; word-break: keep-all; font-variant-numeric: tabular-nums; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; border: 0; background: none; padding: 0; }
+.grad { background: linear-gradient(90deg, var(--y1), var(--y2)); -webkit-background-clip: text; background-clip: text; color: transparent; padding-right: .12em; }
+.glass { background: linear-gradient(180deg, rgba(126, 88, 190, .42), rgba(70, 40, 140, .34) 50%, rgba(150, 95, 200, .42));
+  border: 1px solid var(--line); box-shadow: inset 0 0 22px rgba(200, 165, 255, .32), 0 10px 26px rgba(0, 0, 0, .45); }
+.k-bg { background: var(--kill); }
+.s-bg { background: var(--surv); }
