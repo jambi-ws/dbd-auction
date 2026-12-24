@@ -86,6 +86,7 @@ button:disabled { cursor: not-allowed; }
 .none { grid-column: 1 / -1; text-align: center; padding: 40px; }
 
 /* 관리자: 방송 조종 */
+.alert { color: #ffb27a; }
 .chips { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 8px; }
 .chip { padding: 8px 10px; display: flex; align-items: center; justify-content: space-between; font-size: 18px; }
 .chip i { font-size: 11px; letter-spacing: 2px; color: var(--y2); }

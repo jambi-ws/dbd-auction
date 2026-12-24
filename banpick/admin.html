@@ -8,21 +8,21 @@
 <title>벤픽 관리자</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@500;600;800;900&family=Noto+Sans+KR:wght@500;600;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=7">
+<link rel="stylesheet" href="style.css?v=9">
 </head>
 <body>
 <div class="wrap" style="max-width:1200px">
   <img class="logo" src="assets/logo.png" alt="데바데 라이벌스2">
   <div id="app"><div class="glass center">불러오는 중…</div></div>
 </div>
-<script src="config.js?v=7"></script>
-<script src="data.js?v=7"></script>
-<script src="core.js?v=7"></script>
+<script src="config.js?v=9"></script>
+<script src="data.js?v=9"></script>
+<script src="core.js?v=9"></script>
 <script>
 (function () {
   var STORE = 'dbd_banpick_admin';
   var app = document.getElementById('app');
-  var db, key = BP.hashParam('a') || remembered(), conf = null, rooms = [null, null, null, null], show = false, armed = null, pub = null, online = false, info = null, infoKey = null, infoRef = null, synced = '', stale = false;
+  var db, key = BP.hashParam('a') || remembered(), conf = null, rooms = [null, null, null, null], show = false, armed = null, pub = null, online = false, info = null, infoKey = null, infoRef = null, synced = '', stale = false, infoLoaded = false, tried = null;
 
   function remembered() { try { var v = localStorage.getItem(STORE); return /^[0-9a-f]{30}$/.test(v) ? v : null; } catch (e) { return null; } }
   function remember() { try { localStorage.setItem(STORE, key); } catch (e) {} if (location.hash !== '#a=' + key) history.replaceState(null, '', '#a=' + key); }
@@ -80,14 +80,26 @@
   function shown(id) { var v = pub.matches && pub.matches[id]; return v && v.at ? v : null; }
   // 점수표 관리자(같은 사이트)가 이 브라우저에 남겨 둔 팀 정보 키
   function foundKey() { try { var v = localStorage.getItem('dbd_teaminfo'); return BP.isKey(v) ? v : null; } catch (e) { return null; } }
+  // 아직 연결이 없거나, 연결된 곳에 적힌 팀원이 하나도 없으면 이 브라우저의 점수표로 연결
+  function autoLink() {
+    var f = foundKey();
+    if (!pub || !f || f === pub.teams || tried === f) return;
+    if (pub.teams && (!infoLoaded || hasMembers())) return;
+    tried = f;
+    db.ref('rooms/bpp_' + conf.pub + '/teams').set(f).catch(function () { tried = null; failed(); });
+  }
+  function hasMembers() { return Object.keys(info || {}).some(function (t) { return info[t] && info[t].members; }); }
+  // 점수표 관리자를 나중에 열었을 때도 새로고침 없이 연결되게 함
+  window.addEventListener('storage', autoLink);
+  window.addEventListener('focus', autoLink);
   function linkInfo() {
-    if (!pub.teams && foundKey()) { db.ref('rooms/bpp_' + conf.pub + '/teams').set(foundKey()).catch(failed); return; }
+    autoLink();
     if (pub.teams === infoKey) return;
     if (infoRef) infoRef.off();
-    infoKey = pub.teams; info = null; infoRef = null;
+    infoKey = pub.teams; info = null; infoRef = null; infoLoaded = false;
     if (!BP.isKey(infoKey)) return;
     infoRef = db.ref('rooms/tmi_' + infoKey + '/teams');
-    infoRef.on('value', function (s) { info = s.val(); render(); });
+    infoRef.on('value', function (s) { info = s.val(); infoLoaded = true; autoLink(); render(); });
   }
   function infoLine() {
     var n = 0, f = foundKey(), t;
@@ -95,8 +107,8 @@
       var m = (info && info['t' + i] && info['t' + i].members) || {};
       Object.keys(m).forEach(function (k) { if (m[k] && m[k].img) n++; });
     });
-    t = !pub.teams ? '아직 연결 안 됨. 이 브라우저에서 점수표 관리자를 한 번 연 뒤 새로고침하면 자동으로 연결돼요.' :
-      info ? '점수표와 연결됨, 프사 ' + n + '/' + BP.TEAMS.length * 4 : '연결했지만 점수표에 적힌 팀 정보가 없어요.';
+    t = !pub.teams ? '<b class="alert">연결 안 됨.</b> 왼쪽 버튼으로 이 브라우저에서 점수표 관리자를 열면 자동으로 연결돼요. 다른 브라우저에 적었다면 거기서 [팀 정보 코드 복사]를 눌러 [팀 정보 코드 넣기]에 붙여넣으세요.' :
+      info ? (n ? '점수표와 연결됨' : '<b class="alert">연결된 점수표에 등록된 프사가 없어요.</b>') + ' 프사 ' + n + '/' + BP.TEAMS.length * 4 : '연결했지만 점수표에 적힌 팀 정보가 없어요.';
     return '<div class="line"><span class="lab">팀 프사</span>' + (f && f !== pub.teams ? '<button class="btn" data-act="linkfound">이 브라우저의 점수표로 연결</button>' : '') +
       '<button class="btn" data-act="openteams">프사와 이름 등록 (점수표)</button><button class="btn" data-act="linkcode">팀 정보 코드 넣기</button><span class="sub">' + t + '</span></div>';
   }

@@ -7,7 +7,7 @@
 <title>벤픽 방송 화면</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@1,900&family=Noto+Sans+KR:wght@900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=7">
+<link rel="stylesheet" href="style.css?v=9">
 <style>
 body { width: 1920px; height: 1080px; overflow: hidden; background-size: 1920px 1080px; font-family: Inter, 'Noto Sans KR', sans-serif; font-weight: 900; font-style: italic; letter-spacing: -.03em; }
 #bg, #app { position: absolute; inset: 0; width: 1920px; height: 1080px; }
@@ -47,9 +47,7 @@ body { width: 1920px; height: 1080px; overflow: hidden; background-size: 1920px 
 .map .tx { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 0 10px; background: rgba(8, 3, 25, .3); font-size: 27px; line-height: 1.15; text-align: center; color: #fbff2b; text-shadow: 0 2px 5px #000, 0 0 4px #000; }
 .map .tx small { font-size: 18px; color: #fff; }
 .none { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 20px; color: #8f88ad; padding: 0; }
-.slot.spin:not(.perk) { box-shadow: 0 0 0 3px #f4ff4d, 0 0 22px rgba(244, 255, 77, .6); }
-.slot.perk.spin { filter: drop-shadow(0 0 8px rgba(244, 255, 77, .9)); }
-.slot.land { animation: land .5s cubic-bezier(.2, 1.5, .4, 1); }
+.slot.land { animation: land .35s cubic-bezier(.2, 1.5, .4, 1); }
 @keyframes land { 0% { transform: scale(1.22); filter: brightness(2.4); } 100% { transform: none; filter: none; } }
 
 /* 가운데 */
@@ -65,18 +63,18 @@ body { width: 1920px; height: 1080px; overflow: hidden; background-size: 1920px 
 <video id="bg" src="assets/bg_loop.mp4" poster="assets/bg.jpg" autoplay muted loop playsinline></video>
 <img id="logo" src="assets/logo.png" alt="">
 <div id="app"></div>
-<script src="config.js?v=7"></script>
-<script src="data.js?v=7"></script>
-<script src="core.js?v=7"></script>
+<script src="config.js?v=9"></script>
+<script src="data.js?v=9"></script>
+<script src="core.js?v=9"></script>
 <script>
 // 이 화면은 rooms/bpp_<공개용 키> 와, 거기 적힌 팀 정보 방(rooms/tmi_<키>)만 읽습니다.
 // 진행자가 공개한 부분의 벤만 복사되므로, 이 주소로는 공개 전 벤이나 팀장 링크를 알아낼 수 없습니다.
 (function () {
-  var SPIN = 1400, GAP = 300;              // 칸 하나가 돌아가는 시간, 다음 칸까지 쉬는 시간 (1000 = 1초)
+  var GAP = 1000;                          // 한 칸이 뜬 뒤 다음 칸이 뜰 때까지의 텀 (1000 = 1초)
   var FACE = [[28, 23], [286, 23], [28, 287], [286, 287]];
   var app = document.getElementById('app'), key = BP.hashParam('p'), mute = /[#&]mute=1/.test(location.hash);
-  var db = null, data = null, info = {}, infoRef = null, infoKey = null, ac = null, spinPrev = {};
-  var spins = {}, queueEnd = 0, timer = null, tick = 0;   // spins: { 'sk0': 룰렛 시작 시각 }
+  var db = null, data = null, info = {}, infoRef = null, infoKey = null, ac = null;
+  var due = {}, timer = null;              // due: { 'sk0': 새로 공개된 칸이 뜰 시각 }
 
   function fail(t) { app.innerHTML = '<div id="msg">' + t + '</div>'; }
   window.addEventListener('hashchange', function () { location.reload(); });
@@ -98,19 +96,19 @@ body { width: 1920px; height: 1080px; overflow: hidden; background-size: 1920px 
     var prev = data, m, was, now = performance.now();
     data = next; m = current(next);
     linkInfo(BP.isKey(next.teams) ? next.teams : null);
-    if (prev && current(prev).id !== m.id) { spins = {}; queueEnd = 0; }
+    if (prev && current(prev).id !== m.id) due = {};
     was = prev && value(prev, m.id);
     Object.keys(BP.PARTS).forEach(function (part) {
-      if (!BP.partOpen(value(next, m.id), part)) { delete spins[part + 0]; delete spins[part + 1]; return; }
-      // 화면을 켠 뒤 새로 공개된 칸만 룰렛으로 보여 줌 (새로고침하면 바로 결과 표시)
+      if (!BP.partOpen(value(next, m.id), part)) { delete due[part + 0]; delete due[part + 1]; return; }
+      // 화면을 켠 뒤 새로 공개된 칸만 텀을 두고 하나씩 띄움 (새로고침하면 한꺼번에 표시)
       if (!prev || BP.partOpen(was, part)) return;
-      for (var i = 0, n = BP.PARTS[part][1] === 'theme' ? 1 : 2; i < n; i++) {
-        spins[part + i] = Math.max(now, queueEnd);
-        queueEnd = spins[part + i] + SPIN + GAP;
-      }
+      for (var i = 0, n = BP.PARTS[part][1] === 'theme' ? 1 : 2; i < n; i++) due[part + i] = Math.max(now, lastDue() + GAP);
     });
-    if (now < queueEnd && !timer) timer = setInterval(step, 70);
+    if (now < lastDue() && !timer) timer = setInterval(step, 50);
     render();
+  }
+  function lastDue() {
+    return Object.keys(due).reduce(function (a, k) { return Math.max(a, due[k]); }, -GAP);
   }
   function linkInfo(k) {
     if (k === infoKey) return;
@@ -121,25 +119,16 @@ body { width: 1920px; height: 1080px; overflow: hidden; background-size: 1920px 
     infoRef.on('value', function (s) { info = s.val() || {}; if (data) render(); });
   }
   function step() {
-    if (performance.now() > queueEnd) { clearInterval(timer); timer = null; }
+    if (performance.now() >= lastDue()) { clearInterval(timer); timer = null; }
     render();
-    if (app.querySelector('.spin') && tick++ % 2 === 0) tone(900, .03, .05, 'square');
   }
 
-  // 칸 상태: 'hide' 공개 전, 'spin' 룰렛 도는 중, 'show' 공개됨
-  function state(m, part, i) {
-    if (!BP.partOpen(value(data, m.id), part)) return 'hide';
-    var t = spins[part + i], now = performance.now();
-    return t === undefined || now >= t + SPIN ? 'show' : now >= t ? 'spin' : 'hide';
+  // 공개됐고 뜰 차례가 된 칸인지
+  function shown(m, part, i) {
+    var t = due[part + i];
+    return BP.partOpen(value(data, m.id), part) && (t === undefined || performance.now() >= t);
   }
-  function slotHtml(type, st, id) {
-    if (st === 'hide') return '';
-    if (st === 'spin') {
-      var l = BP.LISTS[type], r;
-      do { r = Math.floor(Math.random() * l.length); } while (r === spinPrev[type]);
-      spinPrev[type] = r;
-      return '<div class="in">' + BP.sprite(type, l[r][0]) + '</div>';
-    }
+  function slotHtml(type, id) {
     var it = BP.INDEX[type][id];
     if (!it) return '<div class="none">벤 없음</div>';
     return '<div class="in">' + BP.sprite(type, it.id) + (type === 'theme' ? '<div class="tx">' + BP.esc(it.name) + '<small>' + BP.esc(it.alias) + '</small></div>' : '') + '</div>';
@@ -170,14 +159,13 @@ body { width: 1920px; height: 1080px; overflow: hidden; background-size: 1920px 
       frame = sig; shownId = m.id;
     }
     app.querySelectorAll('[data-c]').forEach(function (el) {
-      var c = el.getAttribute('data-c').split('|'), type = BP.PARTS[c[0]][1], st = state(m, c[0], +c[1]), id = st === 'show' ? banned(m, c[0])[+c[1]] : '';
-      var s = st === 'spin' ? 'spin' + Math.random() : st + id;
+      var c = el.getAttribute('data-c').split('|'), type = BP.PARTS[c[0]][1], on = shown(m, c[0], +c[1]), id = on ? banned(m, c[0])[+c[1]] : '';
+      var s = on ? 'show' + id : 'hide';
       if (el._sig === s) return;
-      var landed = el._sig && el._sig.indexOf('spin') === 0 && st === 'show';
+      var landed = on && el._sig === 'hide' && due[c[0] + c[1]] !== undefined;   // 방금 공개된 칸만 톡 튀며 소리가 남
+      if (!on || landed || !el._sig) el.classList.toggle('land', landed);
       el._sig = s;
-      el.classList.toggle('spin', st === 'spin');
-      el.classList.toggle('land', landed);
-      el.innerHTML = slotHtml(type, st, id);
+      el.innerHTML = on ? slotHtml(type, id) : '';
       if (landed) { tone(190, .35, .5, 'sine', 45); tone(620, .12, .12, 'sawtooth', 160); }
     });
     fit();
