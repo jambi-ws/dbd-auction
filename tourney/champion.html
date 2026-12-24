@@ -7,11 +7,15 @@
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@1,900&family=Noto+Sans+KR:wght@900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
 <title>우승 화면</title>
 <style>
 /* 칸 위치는 배경 그림(assets/champion.jpg)의 액자에 맞춘 값 */
 #stage { background: url(assets/champion.jpg) 0 0 / 1920px 1080px; font-family: 'Inter', 'Noto Sans KR', sans-serif; font-weight: 900; letter-spacing: -.03em; }
+/* 공개 영상. 끝날 때 .align 이 영상 속 트로피와 액자를 배경 그림의 자리에 정확히 겹쳐 놓고, .out 이 서서히 걷어 냄 */
+#film { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; object-fit: fill; transform-origin: 0 0; }
+#film.align { transform: matrix(1.0146, 0, 0, 1.0329, 3.1, .2); transition: transform 1s ease-in-out; }
+#film.out { opacity: 0; transition: opacity .8s ease-in-out; }
 #app, #fx { position: absolute; inset: 0; pointer-events: none; }
 .ph { position: absolute; overflow: hidden; border-radius: 19px; background: #161030; border: 2px solid #34356f; }
 .ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -29,28 +33,32 @@
 <div id="stage">
   <canvas id="fx" width="1920" height="1080"></canvas>
   <div id="app"></div>
+  <video id="film" poster="assets/champion_intro.jpg" preload="auto" playsinline></video>
   <div id="msg"></div>
 </div>
-<script src="config.js?v=2"></script>
-<script src="core.js?v=2"></script>
+<script src="config.js?v=3"></script>
+<script src="core.js?v=3"></script>
 <script>
 (function () {
   var FRAMES = [[263, 389, 252, 259], [1409, 391, 246, 255], [265, 727, 247, 252], [1409, 727, 247, 255]];   // 사진 칸의 [왼쪽, 위, 너비, 높이]
   var pub = TN.hashParam('p'), team = TN.hashParam('t'), app = document.getElementById('app');
   var RAIN = 9;                             // 꽃가루가 새로 떨어지는 시간(초)
+  var ALIGN = 1.1;                          // 영상이 끝나기 몇 초 전부터 배경 그림 자리에 맞추는지
+  var STALL = 6000;                         // 영상이 이 시간(1000 = 1초) 동안 나아가지 않으면 건너뛰고 우승 화면을 보여 줌
   var data = {}, champ, info = null, ref = null, bits = [], raf = 0;
+  var film = document.getElementById('film'), mode = 'hold', shown = 0, fresh = false, guard = 0;
   function fail(t) { document.getElementById('msg').innerHTML = t; }
   TN.scaleStage();
   addEventListener('hashchange', function () { location.reload(); });
 
   // animate: 등장 효과와 꽃가루를 처음부터 재생
   function render(animate) {
-    if (!champ || !info) { app.innerHTML = ''; confetti(false); return; }
+    if (mode !== 'page' || !champ || !info) { app.innerHTML = ''; confetti(false); return; }
     var ms = info.members || {};
     app.className = '';
     app.innerHTML = TN.MEMBERS.map(function (m, i) {
       var p = ms[m] || {}, img = TN.image(p.img), f = FRAMES[i];
-      return '<div class="ph" style="left:' + f[0] + 'px;top:' + f[1] + 'px;width:' + f[2] + 'px;height:' + f[3] + 'px;animation-delay:' + i * .2 + 's">' +
+      return '<div class="ph" style="left:' + f[0] + 'px;top:' + f[1] + 'px;width:' + f[2] + 'px;height:' + f[3] + 'px;animation-delay:' + (.35 + i * .2) + 's">' +
         (img ? '<img alt="" src="' + img + '">' : '<i>?</i>') + '<div class="nm"><span class="grad">' + TN.esc(p.name || '') + '</span></div></div>';
     }).join('');
     fitAll();
@@ -60,17 +68,60 @@
     app.querySelectorAll('.nm span').forEach(function (el) { TN.fit(el, 32, 12); });
   }
 
+  // ---------- 공개 순서: hold(영상 첫 장면에서 대기) -> film(영상 재생) -> page(우승 화면) ----------
+  // 영상을 통째로 받아 두어 공개 버튼을 눌렀을 때 끊기지 않게 함
+  var loaded = fetch('assets/champion_intro.mp4').then(function (r) { if (!r.ok) throw 0; return r.blob(); })
+    .then(function (b) { film.src = URL.createObjectURL(b); }).catch(function () { film.src = 'assets/champion_intro.mp4'; });
+
+  function watch() { clearTimeout(guard); guard = setTimeout(function () { if (mode === 'film') page(); }, STALL); }
+  function hold() {
+    mode = 'hold'; clearTimeout(guard);
+    film.pause(); film.className = '';
+    if (film.readyState) film.currentTime = 0;
+    render();
+  }
+  function start() {
+    hold();
+    mode = 'film'; watch();
+    loaded.then(function () {
+      if (mode !== 'film') return;
+      film.muted = false;
+      var p = film.play();
+      // 일반 브라우저는 소리 있는 자동 재생을 막으므로 소리 없이 다시 재생. OBS 에서는 소리가 남
+      if (p) p.catch(function (e) { if (mode === 'film' && e.name === 'NotAllowedError') { film.muted = true; film.play().catch(function () {}); } });
+    });
+  }
+  function page() {
+    mode = 'page'; fresh = true; clearTimeout(guard);
+    film.classList.add('out');
+    show();
+  }
+  function show() {
+    if (mode !== 'page' || !info) return;
+    render(fresh); fresh = false;
+  }
+  film.addEventListener('timeupdate', function () {
+    if (mode !== 'film') return;
+    watch();
+    if (film.duration - film.currentTime < ALIGN) film.classList.add('align');
+  });
+  film.addEventListener('ended', function () { if (mode === 'film') page(); });
+
   function pick() {
     if (!('score' in data) || !('matches' in data)) return;   // 점수와 대진을 모두 받은 뒤 결정
     var next = TN.champion(data);
-    if (next === champ) return;
-    champ = next; info = null;
-    if (ref) { ref.off(); ref = null; }
-    render();
-    if (!champ) return;
-    var first = true;
-    ref = db.ref('rooms/tmi_' + team + '/teams/' + champ);
-    ref.on('value', function (s) { info = s.val() || {}; render(first); first = false; }, function () { fail('서버에서 읽지 못했어요.'); });
+    if (next !== champ) {
+      champ = next; info = null; fresh = true;
+      if (ref) { ref.off(); ref = null; }
+      if (mode === 'page') render();
+      if (champ) {
+        ref = db.ref('rooms/tmi_' + team + '/teams/' + champ);
+        ref.on('value', function (s) { info = s.val() || {}; show(); }, function () { fail('서버에서 읽지 못했어요.'); });
+      }
+    }
+    // reveal 은 관리자가 공개를 누른 시각. 값이 바뀌면 처음부터 재생하고, 없으면 대기
+    var want = champ && data.score && data.score.reveal || 0;
+    if (want !== shown) { shown = want; if (want) start(); else hold(); }
   }
 
   // 금색 꽃가루
@@ -93,8 +144,8 @@
     })(last);
   }
 
-  // OBS에서 이 장면으로 넘어올 때마다 등장 효과를 다시 재생
-  addEventListener('obsSourceActiveChanged', function (e) { if (e.detail && e.detail.active) render(true); });
+  // 공개한 뒤 OBS에서 이 장면으로 넘어오면 영상부터 다시 재생
+  addEventListener('obsSourceActiveChanged', function (e) { if (e.detail && e.detail.active && shown) start(); });
   if (document.fonts) document.fonts.addEventListener('loadingdone', fitAll);
 
   var db;

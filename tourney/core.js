@@ -2,7 +2,7 @@
 //
 // 저장 구조
 //   rooms/tsa_<조작용 키>  : { pub, team }     관리자 화면만 아는 주소
-//   rooms/tsp_<점수 키>    : { games: { R1M1..R3M4: { gen, esc, hook, kill } }, scores: { t0..t3: { add } }, champ: 'auto' | 't0'..'t3' }
+//   rooms/tsp_<점수 키>    : { games: { R1M1..R3M4: { gen, esc, hook, kill } }, scores: { t0..t3: { add } }, champ: 'auto' | 't0'..'t3', reveal: 우승 공개를 누른 시각 }
 //     games 의 숫자는 점수가 아니라 개수. add 는 추가 점수(감점은 음수)
 //   rooms/tmi_<팀 정보 키> : { teams: { t0..t3: { name, members: { m0..m3: { name, img } } } }, matches: { R1M1..R3M4: { k, s } } }
 //     matches(대진)는 벤픽 관리자가 쓰고 여기서는 읽기만 함. k = 살인마 팀, s = 생존자 팀
