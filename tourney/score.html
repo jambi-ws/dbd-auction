@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1920">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@1,900&family=Noto+Sans+KR:wght@900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=2">
+<title>대회 점수표</title>
+<style>
+/* 칸 위치는 배경 그림(assets/score_bg.jpg)에 맞춘 값 */
+#stage { background: url(assets/score_bg.jpg) 0 0 / 1920px 1080px; font-family: 'Inter', 'Noto Sans KR', sans-serif; font-weight: 900; letter-spacing: -.05em; }
+.h { position: absolute; top: 366px; height: 92px; width: 300px; margin-left: -150px; display: flex; align-items: center; justify-content: center; font-size: 47px; color: #141400; }
+.n { position: absolute; left: 158px; width: 535px; height: 81px; display: flex; align-items: center; justify-content: center; text-align: center; }
+.n span { line-height: 1.24; text-wrap: balance; }
+.v { position: absolute; width: 180px; height: 91px; margin-left: -90px; display: flex; align-items: center; justify-content: center; font-size: 68px; color: #ebe5ff; }
+.v span { display: inline-block; }
+.pop { animation: pop .6s cubic-bezier(.2, 1.5, .4, 1); }
+@keyframes pop { 0% { transform: scale(1.6); color: var(--y2); } 60% { color: var(--y2); } 100% { transform: none; } }
+</style>
+</head>
+<body class="stagebody">
+<div id="stage"><div id="cells"></div><div id="msg"></div></div>
+<script src="config.js?v=2"></script>
+<script src="core.js?v=2"></script>
+<script>
+(function () {
+  var pub = TN.hashParam('p'), team = TN.hashParam('t'), names = {}, data = {}, seen = null;
+  function $(id) { return document.getElementById(id); }
+  function fail(t) { $('msg').innerHTML = t; }
+  TN.scaleStage();
+  addEventListener('hashchange', function () { location.reload(); });
+
+  var ROWS = ['t1', 't0', 't3', 't2'];                       // 디자인 그림의 팀 순서
+  var COLS = [['gen', 826], ['esc', 1030], ['hook', 1240], ['kill', 1450], ['tot', 1661]], TOP = [494, 616, 739, 861];
+  $('cells').innerHTML = '<div class="h" style="left:425px">TEAM</div>' + COLS.map(function (c) {
+    var f = TN.FIELDS.filter(function (x) { return x.id === c[0]; })[0];
+    return '<div class="h" style="left:' + c[1] + 'px">' + (f ? f.name : 'TOTAL') + '</div>';
+  }).join('') + ROWS.map(function (t, i) {
+    return '<div class="n" style="top:' + (TOP[i] + 5) + 'px"><span id="n_' + t + '"></span></div>' + COLS.map(function (c) {
+      return '<div class="v" style="left:' + c[1] + 'px;top:' + TOP[i] + 'px"><span id="' + t + c[0] + '">0</span></div>';
+    }).join('');
+  }).join('');
+
+  function showNames() {
+    TN.TEAMS.forEach(function (t) { var el = $('n_' + t); el.textContent = TN.name(names[t], t); TN.fit(el, 30, 14); });
+  }
+  function put(id, v) {
+    var el = $(id);
+    if (seen && seen[id] !== v) { el.className = ''; void el.offsetWidth; el.className = 'pop'; }
+    el.textContent = v;
+    return v;
+  }
+  function showScore() {
+    if (!('score' in data) || !('matches' in data)) return;   // 점수와 대진을 모두 받은 뒤 표시
+    var now = {};
+    TN.TEAMS.forEach(function (t) {
+      TN.FIELDS.forEach(function (f) { now[t + f.id] = put(t + f.id, TN.val(data, t, f.id)); });
+      now[t + 'tot'] = put(t + 'tot', TN.total(data, t));
+    });
+    seen = now;
+  }
+
+  if (!pub || !team) return fail('점수표 주소가 올바르지 않아요.<br>관리자 화면에서 주소를 다시 복사해 주세요.');
+  if (document.fonts) document.fonts.addEventListener('loadingdone', showNames);
+  TN.connect().then(function (db) {
+    function err() { fail('서버에서 읽지 못했어요.'); }
+    // 사진은 이 화면에 필요 없으므로 이름만 받음
+    TN.TEAMS.forEach(function (t) {
+      db.ref('rooms/tmi_' + team + '/teams/' + t + '/name').on('value', function (s) { names[t] = s.val(); showNames(); }, err);
+    });
+    db.ref('rooms/tmi_' + team + '/matches').on('value', function (s) { data.matches = s.val(); showScore(); }, err);
+    db.ref('rooms/tsp_' + pub).on('value', function (s) { data.score = s.val(); showScore(); }, err);
+  }).catch(function () { fail('서버에 연결하지 못했어요. 새로고침해 주세요.'); });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1920">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@1,900&family=Noto+Sans+KR:wght@900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=2">
+<title>우승 화면</title>
+<style>
+/* 칸 위치는 배경 그림(assets/champion.jpg)의 액자에 맞춘 값 */
+#stage { background: url(assets/champion.jpg) 0 0 / 1920px 1080px; font-family: 'Inter', 'Noto Sans KR', sans-serif; font-weight: 900; letter-spacing: -.03em; }
+#app, #fx { position: absolute; inset: 0; pointer-events: none; }
+.ph { position: absolute; overflow: hidden; border-radius: 19px; background: #161030; border: 2px solid #34356f; }
+.ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ph i { position: absolute; inset: 0 0 40px; display: flex; align-items: center; justify-content: center; font-size: 110px; color: rgba(214, 180, 110, .55); }
+.ph .nm { position: absolute; left: 14px; right: 12px; bottom: 9px; height: 43px; padding: 0 8px; border-radius: 11px; background: var(--ink); display: flex; align-items: center; justify-content: center; white-space: nowrap; }
+.nm .grad { background-image: linear-gradient(90deg, #fbffb8, #f0ff50); padding: 0 .12em; filter: drop-shadow(0 0 5px rgba(240, 255, 90, .55)); }
+.ph::after { content: ''; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 35%, rgba(255, 246, 200, .75) 50%, transparent 65%) no-repeat -420px 0 / 420px 100%; }
+.in .ph { animation: up .7s cubic-bezier(.2, 1.3, .4, 1) both; }
+.in .ph::after { animation: shine .9s .3s ease-out both; animation-delay: inherit; }
+@keyframes up { 0% { opacity: 0; transform: translateY(50px) scale(.8); } 100% { opacity: 1; transform: none; } }
+@keyframes shine { to { background-position: 420px 0; } }
+</style>
+</head>
+<body class="stagebody">
+<div id="stage">
+  <canvas id="fx" width="1920" height="1080"></canvas>
+  <div id="app"></div>
+  <div id="msg"></div>
+</div>
+<script src="config.js?v=2"></script>
+<script src="core.js?v=2"></script>
+<script>
+(function () {
+  var FRAMES = [[263, 389, 252, 259], [1409, 391, 246, 255], [265, 727, 247, 252], [1409, 727, 247, 255]];   // 사진 칸의 [왼쪽, 위, 너비, 높이]
+  var pub = TN.hashParam('p'), team = TN.hashParam('t'), app = document.getElementById('app');
+  var RAIN = 9;                             // 꽃가루가 새로 떨어지는 시간(초)
+  var data = {}, champ, info = null, ref = null, bits = [], raf = 0;
+  function fail(t) { document.getElementById('msg').innerHTML = t; }
+  TN.scaleStage();
+  addEventListener('hashchange', function () { location.reload(); });
+
+  // animate: 등장 효과와 꽃가루를 처음부터 재생
+  function render(animate) {
+    if (!champ || !info) { app.innerHTML = ''; confetti(false); return; }
+    var ms = info.members || {};
+    app.className = '';
+    app.innerHTML = TN.MEMBERS.map(function (m, i) {
+      var p = ms[m] || {}, img = TN.image(p.img), f = FRAMES[i];
+      return '<div class="ph" style="left:' + f[0] + 'px;top:' + f[1] + 'px;width:' + f[2] + 'px;height:' + f[3] + 'px;animation-delay:' + i * .2 + 's">' +
+        (img ? '<img alt="" src="' + img + '">' : '<i>?</i>') + '<div class="nm"><span class="grad">' + TN.esc(p.name || '') + '</span></div></div>';
+    }).join('');
+    fitAll();
+    if (animate) { void app.offsetWidth; app.className = 'in'; confetti(true); }
+  }
+  function fitAll() {
+    app.querySelectorAll('.nm span').forEach(function (el) { TN.fit(el, 32, 12); });
+  }
+
+  function pick() {
+    if (!('score' in data) || !('matches' in data)) return;   // 점수와 대진을 모두 받은 뒤 결정
+    var next = TN.champion(data);
+    if (next === champ) return;
+    champ = next; info = null;
+    if (ref) { ref.off(); ref = null; }
+    render();
+    if (!champ) return;
+    var first = true;
+    ref = db.ref('rooms/tmi_' + team + '/teams/' + champ);
+    ref.on('value', function (s) { info = s.val() || {}; render(first); first = false; }, function () { fail('서버에서 읽지 못했어요.'); });
+  }
+
+  // 금색 꽃가루
+  function confetti(on) {
+    cancelAnimationFrame(raf);
+    var c = document.getElementById('fx').getContext('2d'), colors = ['#ffd45c', '#fff1b0', '#e89a2a', '#c77dff'], last = performance.now(), end = last + RAIN * 1000;
+    c.clearRect(0, 0, 1920, 1080);
+    if (!on) return;
+    bits = [];
+    for (var i = 0; i < 110; i++) bits.push({ x: Math.random() * 1920, y: -Math.random() * 1300, w: 7 + Math.random() * 9, h: 12 + Math.random() * 14, v: 130 + Math.random() * 170, a: Math.random() * 7, r: 1.5 + Math.random() * 3, c: colors[i % 4] });
+    (function draw(now) {
+      var dt = Math.min(.05, Math.max(0, (now - last) / 1000)); last = now;
+      c.clearRect(0, 0, 1920, 1080);
+      bits.forEach(function (b) {
+        b.y += b.v * dt; b.a += b.r * dt; b.x += Math.sin(b.a) * 40 * dt;
+        if (b.y > 1110 && now < end) { b.y = -30; b.x = Math.random() * 1920; }
+        c.save(); c.translate(b.x, b.y); c.rotate(b.a * .6); c.scale(1, Math.cos(b.a * 1.7)); c.fillStyle = b.c; c.fillRect(-b.w / 2, -b.h / 2, b.w, b.h); c.restore();
+      });
+      if (bits.some(function (b) { return b.y < 1110; })) raf = requestAnimationFrame(draw);
+    })(last);
+  }
+
+  // OBS에서 이 장면으로 넘어올 때마다 등장 효과를 다시 재생
+  addEventListener('obsSourceActiveChanged', function (e) { if (e.detail && e.detail.active) render(true); });
+  if (document.fonts) document.fonts.addEventListener('loadingdone', fitAll);
+
+  var db;
+  if (!pub || !team) return fail('우승 화면 주소가 올바르지 않아요.<br>관리자 화면에서 주소를 다시 복사해 주세요.');
+  TN.connect().then(function (d) {
+    db = d;
+    db.ref('rooms/tsp_' + pub).on('value', function (s) { data.score = s.val(); pick(); }, function () { fail('서버에서 읽지 못했어요.'); });
+    db.ref('rooms/tmi_' + team + '/matches').on('value', function (s) { data.matches = s.val(); pick(); }, function () { fail('서버에서 읽지 못했어요.'); });
+  }).catch(function () { fail('서버에 연결하지 못했어요. 새로고침해 주세요.'); });
+})();
+</script>
+</body>
+</html>

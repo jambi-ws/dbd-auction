@@ -85,19 +85,32 @@ button:disabled { cursor: not-allowed; }
 .it.theme .where { top: auto; bottom: 0; }
 .none { grid-column: 1 / -1; text-align: center; padding: 40px; }
 
-/* 관리자: 방송 공개 */
-.pubs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 10px; }
-.pub { background: rgba(14, 6, 40, .5); border: 2px solid transparent; padding: 10px 12px; min-width: 0; display: flex; flex-direction: column; }
-.pub.cur { border-color: var(--y2); }
-.pub .ph { display: flex; align-items: center; gap: 8px; font-size: 18px; margin-bottom: 6px; min-height: 30px; }
-.pub .live { background: var(--red); font-size: 13px; padding: 3px 10px; }
-.pub .ps { margin-left: auto; font-size: 13px; color: #ddd0ff; white-space: nowrap; }
-.pub p { margin: 2px 0; font-size: 13px; font-weight: 600; line-height: 1.45; }
-.pub p b { color: var(--y2); }
-.pub .pb { display: flex; gap: 8px; margin-top: auto; padding-top: 8px; }
-.pub .btn { flex: 1; padding: 8px 6px; font-size: 14px; }
-.pub .btn.sm { flex: none; padding: 4px 10px; font-size: 13px; }
+/* 관리자: 방송 조종 */
+.chips { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 8px; }
+.chip { padding: 8px 10px; display: flex; align-items: center; justify-content: space-between; font-size: 18px; }
+.chip i { font-size: 11px; letter-spacing: 2px; color: var(--y2); }
+.chip.on i { color: #fff; }
+.now { display: grid; grid-template-columns: 1fr 190px 1fr; gap: 14px; margin: 14px 0 10px; }
+.now > div { padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+.ns { background: linear-gradient(180deg, #2a1fa8, #150a70); }
+.nk { background: linear-gradient(180deg, #8c0f52, #4c0420); }
+.now h3 { margin: 0; font-size: 15px; color: #ddd0ff; }
+.now p { margin: 0 0 4px; font-size: 19px; line-height: 1.35; min-height: 52px; }
+.now .nm2 { align-items: center; justify-content: center; padding: 0; }
+.nm2 b { font-size: 40px; font-weight: 900; }
+.nm2 .btn { width: 100%; padding: 12px 6px; }
+.btn.big { padding: 13px 16px; font-size: 19px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.btn.big small { font-size: 13px; font-weight: 600; white-space: nowrap; }
 .btn.warn { background: #b35a00; }
+.brs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 10px; }
+.br { background: rgba(14, 6, 40, .5); padding: 10px 12px; min-width: 0; }
+.br h4 { margin: 0 0 6px; font-size: 15px; }
+.bh, .bm { display: grid; grid-template-columns: 52px 1fr 1fr; gap: 8px; align-items: center; margin-bottom: 6px; }
+.bh { font-size: 13px; color: #ddd0ff; }
+.br select { font: inherit; font-size: 14px; color: #fff; background: #1c1552; border: 1px solid var(--line); padding: 8px 6px; min-width: 0; width: 100%; text-overflow: ellipsis; }
+.br select + select { background: #4c0928; }
+.br select:disabled { opacity: .5; }
+.br .odd { margin: 6px 0 0; font-size: 13px; color: #ffb27a; }
 
 /* 안내, 관리자 */
 .center { max-width: 640px; margin: 8vh auto 0; padding: 30px; text-align: center; line-height: 1.7; }
@@ -121,7 +134,8 @@ button:disabled { cursor: not-allowed; }
   .save { margin-left: auto; }
   .round { padding: 12px; }
   .rhead { flex-wrap: wrap; font-size: 16px; gap: 8px 12px; }
-  .pubs { grid-template-columns: 1fr 1fr; }
+  .now, .brs { grid-template-columns: 1fr; }
+  .chips { grid-template-columns: 1fr 1fr; }
   .cols, .cols.two, .bans { grid-template-columns: 1fr; }
   .slot { flex-basis: 50%; }
   .slot.theme { flex-basis: 70%; }

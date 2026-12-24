@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>맵 룰렛 방송 화면</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:ital,wght@0,800;0,900;1,800;1,900&family=Noto+Sans+KR:wght@800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=2">
+<style>
+body { width: 1920px; height: 1080px; overflow: hidden; position: relative; background: #0d0626 url(assets/bg.jpg) 0 0 / 1920px 1080px; }
+#bg { position: absolute; inset: 0; width: 1920px; height: 1080px; object-fit: cover; }
+#logo { position: absolute; left: 711px; top: 46px; width: 498px; }
+
+/* 룰렛 카드. 가운데 크기로 그리고 옆 카드는 줄여서 보여 줌 */
+.card { position: absolute; left: 632px; top: 312px; width: 656px; height: 456px; will-change: transform;
+  background: linear-gradient(180deg, rgba(34, 24, 118, .86), rgba(36, 18, 104, .86) 60%, rgba(84, 42, 152, .82)); border: 2px solid rgba(172, 136, 236, .75);
+  box-shadow: inset 0 0 26px rgba(190, 150, 255, .6), 0 14px 34px rgba(0, 0, 0, .55); }
+.card .in { position: absolute; left: 55px; top: 43px; width: 542px; height: 365px; overflow: hidden; box-shadow: 0 0 10px rgba(10, 4, 30, .8); }
+.card .sh { position: absolute; inset: -2px; background: rgba(8, 3, 28, .55); opacity: 0; transition: opacity .5s; }
+.lb { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; white-space: nowrap; line-height: 1.15; }
+.lb span { transform-origin: 50% 50%; text-shadow: 0 2px 6px rgba(0, 0, 0, .85), 0 0 3px rgba(0, 0, 0, .7); font-weight: 900; }
+.lb .t { color: #f8ff2e; font-size: 50px; }
+.lb .m { font-size: 37px; margin-top: 8px; }
+#reel.done .card:not(.win) .sh { opacity: 1; }
+.card.win { border-color: var(--y2); box-shadow: inset 0 0 26px rgba(190, 150, 255, .6), 0 0 0 4px var(--y2), 0 0 46px 6px rgba(244, 255, 77, .5); }
+.card.flash .in { animation: flash .25s 4 alternate; }
+@keyframes flash { from { filter: brightness(1); } to { filter: brightness(1.7); } }
+
+#ban { position: absolute; left: 604px; top: 807px; width: 711px; height: 227px; border: 1px solid var(--line); border-top: 0;
+  background: linear-gradient(180deg, rgba(74, 44, 146, .72), rgba(116, 68, 178, .72)); box-shadow: inset 0 0 24px rgba(200, 165, 255, .45), 0 12px 28px rgba(0, 0, 0, .45); }
+#ban h2 { position: absolute; left: -1px; right: -1px; top: 0; height: 37px; margin: 0; background: var(--ink); font-size: 28px; font-weight: 900; line-height: 37px; text-align: center; }
+.slot { position: absolute; top: 47px; width: 245px; height: 164px; background: #15131f; overflow: hidden; box-shadow: 0 0 8px rgba(10, 4, 30, .7); }
+#b_s { left: 88px; }
+#b_k { left: 389px; }
+.slot > div { position: absolute; inset: 0; transition: opacity .4s; }
+.slot > div::before { content: ''; position: absolute; z-index: 1; inset: 0; background: rgba(176, 14, 40, .62); }
+.slot .lb { z-index: 2; }
+.slot .lb .t { font-size: 23px; }
+.slot .lb .m { font-size: 17px; margin-top: 4px; }
+#msg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 34px; text-align: center; line-height: 1.6; }
+</style>
+</head>
+<body>
+<video id="bg" src="assets/bg_loop.mp4" poster="assets/bg.jpg" autoplay muted loop playsinline></video>
+<div id="app"></div>
+<script src="config.js?v=2"></script>
+<script src="data.js?v=2"></script>
+<script src="core.js?v=2"></script>
+<script>
+(function () {
+  var N = 46;            // 멈출 때까지 지나가는 맵 수
+  var IDLE = 0.3;        // 대기 중 1초에 지나가는 맵 수
+  var BAN_MS = 3000;     // 벤된 테마의 맵 그림이 바뀌는 간격
+  var CARDS = 7, HALF = 3;
+  var app = document.getElementById('app'), key = MR.param(location.hash, 'p'), mute = /[#&]mute=1/.test(location.hash);
+  var room = null, ac = null, cards = [], ids = '', pool = [];
+  // 릴: seq[i] = i번째 카드의 맵, pos = 가운데에 온 카드 번호(소수), mode = 'idle' | 'spin' | 'done'
+  var seq = {}, pos = 0, mode = 'idle', spin = null, last = 0, near = 0;
+  function $(id) { return document.getElementById(id); }
+  function fail(t) { app.innerHTML = '<div id="msg">' + t + '</div>'; cards = []; }
+  window.addEventListener('hashchange', function () { location.reload(); });
+  if (!key) return fail('방송 화면 주소가 올바르지 않아요.<br>관리자 화면에서 [OBS 주소 복사]를 다시 눌러 주세요.');
+
+  var card = '<div class="card"><div class="in"></div><div class="sh"></div></div>';
+  app.innerHTML = '<img id="logo" src="assets/logo.png" alt=""><div id="reel">' + new Array(CARDS + 1).join(card) + '</div>' +
+    '<div id="ban"><h2>THEME BAN</h2><div class="slot" id="b_s"></div><div class="slot" id="b_k"></div></div>';
+  cards = [].slice.call(document.querySelectorAll('.card'));
+  app.style.visibility = 'hidden';
+
+  MR.connect().then(function (db) {
+    db.ref('rooms/mpp_' + key).on('value', function (s) { app.style.visibility = ''; update(s.val() || MR.fresh()); }, function () { app.style.visibility = ''; fail('서버에서 읽지 못했어요.'); });
+  }).catch(function () { app.style.visibility = ''; fail('서버에 연결하지 못했어요. 새로고침해 주세요.'); });
+
+  function update(next) {
+    var prev = room;
+    room = next;
+    var m = MR.current(room), win = MR.result(room, m), changed = !prev || prev.cur !== room.cur;
+    var l = MR.pool(room, m), sig = l.map(function (x) { return x.id; }).join();
+    var differ = sig !== ids;
+    ids = sig; pool = l;
+    // 화면을 켠 뒤 새로 뽑은 것만 돌려서 보여 줌 (새로고침하면 바로 결과 표시)
+    if (prev && win && MR.spinNo(room) !== MR.spinNo(prev) && room.spin.id === m.id) start(win);
+    else if (win) { if (changed || mode === 'idle' || (spin && spin.win !== win.id) || (mode === 'done' && seq[Math.round(pos)] !== win.id)) show(win); }
+    else if (mode !== 'idle' || differ || changed) { spin = null; mode = 'idle'; seq = {}; }
+    bans(m);
+  }
+
+  // i번째 카드의 맵. 화면에 같이 보이는 카드끼리는 되도록 겹치지 않게 고름
+  function at(i) {
+    if (seq[i]) return seq[i];
+    var l = pool.length ? pool : MR.MAPS, gap = Math.min(4, Math.floor((l.length - 1) / 2)), no = {}, d;
+    for (d = -gap; d <= gap; d++) if (seq[i + d]) no[seq[i + d]] = 1;
+    var c = l.filter(function (x) { return !no[x.id]; });
+    if (!c.length) c = l;
+    return (seq[i] = c[MR.rand(c.length)].id);
+  }
+  function show(win) {
+    spin = null; mode = 'done'; seq = {}; pos = 0; seq[0] = win.id;
+  }
+  // 빠르게 출발해 점점 느려지며 당첨 맵이 가운데에 왔을 때 멈춤
+  var EASE = (function () {
+    var a = [0], n = 600, i, u;
+    for (i = 0; i < n; i++) { u = (i + .5) / n; a.push(a[i] + Math.min(1, u / .07) * Math.pow(1 - u, 1.5)); }
+    return function (t) { var x = Math.min(1, Math.max(0, t)) * n, j = Math.min(n - 1, Math.floor(x)); return (a[j] + (a[j + 1] - a[j]) * (x - j)) / a[n]; };
+  })();
+  function start(win) {
+    var from = pos, end = Math.ceil(pos) + N, i, base = Math.floor(pos);
+    // 지금 보이는 카드는 그대로 두고 그 뒤부터 새로 채움
+    Object.keys(seq).forEach(function (k) { if (+k > base + HALF || +k < base - HALF) delete seq[k]; });
+    seq[end] = win.id;
+    for (i = base - HALF; i <= end + HALF + 1; i++) at(i);
+    spin = { win: win.id, from: from, end: end, t0: performance.now() };
+    mode = 'spin'; near = Math.round(pos);
+  }
+
+  function frame(now) {
+    requestAnimationFrame(frame);
+    if (!room || !cards.length) return;
+    var dt = Math.min(100, now - last); last = now;
+    if (mode === 'idle') {
+      pos += IDLE * dt / 1000;
+      delete seq[Math.floor(pos) - HALF - 5];
+    }
+    if (mode === 'spin') {
+      var t = (performance.now() - spin.t0) / MR.SPIN_MS;
+      pos = spin.from + (spin.end - spin.from) * EASE(t);
+      if (t >= 1) { pos = spin.end; mode = 'done'; spin = null; land(); }
+      else if (Math.round(pos) !== near) { near = Math.round(pos); tone(760, .035, .06, 'square'); }
+    }
+    draw();
+  }
+  function draw() {
+    var c = Math.round(pos), done = mode === 'done';
+    for (var i = c - HALF; i <= c + HALF; i++) {
+      var el = cards[((i % CARDS) + CARDS) % CARDS], id = at(i), d = i - pos, a = Math.abs(d), n = Math.min(a, 1);
+      if (el._id !== id) { el._id = id; el.firstChild.innerHTML = tile(MR.MAP[id]); fit(el); }
+      // 가운데 카드 656px, 옆 카드 363px, 카드 사이 약 43px (디자인 시안 기준)
+      el.style.transform = 'translateX(' + ((d < 0 ? -1 : 1) * (552.5 * n + 406 * (a - n))).toFixed(2) + 'px) scale(' + (1 - .4466 * n).toFixed(4) + ')';
+      el.firstChild.style.transform = 'scale(' + (1 - .055 * n).toFixed(4) + ')';
+      var win = done && i === c;
+      if (el._win !== win) { el._win = win; el.classList.toggle('win', win); if (!win) el.classList.remove('flash'); }
+    }
+    if ($('reel')._done !== done) { $('reel')._done = done; $('reel').className = done ? 'done' : ''; }
+  }
+  requestAnimationFrame(frame);
+
+  function tile(m) { return MR.sprite(m) + '<div class="lb"><span class="t">' + MR.esc(m.themeName) + '</span><span class="m">' + MR.esc(m.name) + '</span></div>'; }
+  // 긴 이름은 칸에 맞게 줄임
+  function fit(root) {
+    root.querySelectorAll('.lb span').forEach(function (n) {
+      n.style.transform = '';
+      var w = n.parentNode.clientWidth - 14;
+      if (n.offsetWidth > w) n.style.transform = 'scale(' + w / n.offsetWidth + ')';
+    });
+  }
+
+  // 벤된 테마. 테마에 속한 맵이 차례로 바뀌며 모두 나옴
+  var slots = { s: { th: null }, k: { th: null } };
+  function bans(m) {
+    var b = MR.bansOf(room, m);
+    ['s', 'k'].forEach(function (x) {
+      var o = slots[x];
+      if (o.th === b[x] && o.other === b[x === 's' ? 'k' : 's']) return;
+      o.th = b[x]; o.other = b[x === 's' ? 'k' : 's'];
+      o.maps = MR.MAPS.filter(function (y) { return y.theme === o.th; });
+      // 두 팀이 같은 테마를 벤하면 서로 다른 맵부터 보여 줌
+      o.i = x === 'k' && o.th === o.other ? 1 : 0;
+      $('b_' + x).innerHTML = '';
+      if (o.maps.length) put(x);
+    });
+  }
+  function put(x) {
+    var o = slots[x], box = $('b_' + x), old = box.lastChild, el = document.createElement('div');
+    el.innerHTML = tile(o.maps[o.i % o.maps.length]);
+    if (old) el.style.opacity = 0;
+    box.appendChild(el); fit(el);
+    if (old) { el.offsetWidth; el.style.opacity = 1; setTimeout(function () { if (old.parentNode) old.remove(); }, 800); }
+  }
+  setInterval(function () {
+    if (!cards.length) return;
+    ['s', 'k'].forEach(function (x) { var o = slots[x]; if (o.maps && o.maps.length > 1) { o.i++; put(x); } });
+  }, BAN_MS);
+  function refit() { fit(app); }
+  if (document.fonts) { document.fonts.ready.then(refit); if (document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', refit); }
+
+  function tone(freq, dur, vol, type, to, wait) {
+    if (mute) return;
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      if (ac.state !== 'running') { ac.resume(); return; }
+      var o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + (wait || 0);
+      o.type = type; o.frequency.setValueAtTime(freq, t);
+      if (to) o.frequency.exponentialRampToValueAtTime(to, t + dur);
+      g.gain.setValueAtTime(.0001, ac.currentTime); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+      o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + dur);
+    } catch (e) {}
+  }
+  function land() {
+    draw();
+    var el = document.querySelector('.card.win'); if (el) el.classList.add('flash');
+    tone(190, .4, .5, 'sine', 45);
+    [523, 659, 784, 1047].forEach(function (f, i) { tone(f, i === 3 ? .7 : .16, .13, 'triangle', 0, .12 + i * .1); });
+  }
+})();
+</script>
+</body>
+</html>

@@ -8,7 +8,7 @@
 <title>팀장 벤 기록</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@500;600;800;900&family=Noto+Sans+KR:wght@500;600;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
 <div class="wrap">
@@ -16,9 +16,9 @@
   <div id="app"><div class="glass center">불러오는 중…</div></div>
 </div>
 <div class="modal" id="modal" hidden></div>
-<script src="config.js?v=5"></script>
-<script src="data.js?v=5"></script>
-<script src="core.js?v=5"></script>
+<script src="config.js?v=7"></script>
+<script src="data.js?v=7"></script>
+<script src="core.js?v=7"></script>
 <script>
 (function () {
   var key = BP.hashParam('k');
@@ -47,7 +47,7 @@
     var el = document.createElement('div'); el.className = 'toast'; el.textContent = t; document.body.appendChild(el);
     setTimeout(function () { el.remove(); }, 4000);
   }
-  function groups() { return BP.groups(room.meta.team, room.meta.themeMode); }
+  function groups() { return BP.groups(room.meta); }
   function locked(g) { return !!(room.meta.lock && room.meta.lock['r' + g.round]); }
 
   function status() {
@@ -77,19 +77,22 @@
     if (gs.every(locked)) h += '<div class="closed">벤픽이 마감되었어요. 더 이상 수정할 수 없어요.</div>';
     [1, 2, 3].forEach(function (r) {
       var rg = gs.filter(function (g) { return g.round === r; });
-      var ms = rg.filter(function (g) { return g.type !== 'theme'; });
-      var m0 = ms[0].match, foe = m0.k === t ? m0.s : m0.k;
+      if (!rg.length) return;
+      var ms = rg.filter(function (g) { return g.type !== 'theme'; }), foes = [];
+      ms.forEach(function (g) { var f = BP.TEAMS[g.match.k === t ? g.match.s : g.match.k]; if (foes.indexOf(f) < 0) foes.push(f); });
       h += '<section class="glass round"><div class="rhead"><span class="tag"><span class="grad">ROUND ' + r + '</span></span>' +
-        '<span class="vs">VS ' + BP.esc(BP.TEAMS[foe]) + '</span>' + (locked(rg[0]) ? '<span class="lock">벤 마감</span>' : '') +
+        '<span class="vs">VS ' + BP.esc(foes.join(', ')) + '</span>' + (locked(rg[0]) ? '<span class="lock">벤 마감</span>' : '') +
         '</div><div class="cols' + (perMatch ? ' two' : '') + '">';
       if (!perMatch) {
-        h += '<div><div class="bar t"><b class="grad">테마 벤</b><span class="what">1개</span></div><div class="slots">' + slots(rg[0]) + '</div>' +
-          '<div class="sub note">' + rg[0].label.replace('·', ', ') + ' 두 경기에 모두 적용돼요.</div></div>';
+        rg.filter(function (g) { return g.type === 'theme'; }).forEach(function (g) {
+          h += '<div><div class="bar t"><b class="grad">테마 벤</b><span class="what">1개</span></div><div class="slots">' + slots(g) + '</div>' +
+            '<div class="sub note">' + g.label.replace(/·/g, ', ') + (g.ms.length > 1 ? ' 두 경기에 모두 적용돼요.' : ' 경기에 적용돼요.') + '</div></div>';
+        });
       }
       ms.forEach(function (g) {
         var surv = g.type === 'killer';
         h += '<div><div class="bar ' + (surv ? 's' : 'k') + '"><b class="grad">' + g.match.id + '</b><b>' + (surv ? 'SURVIVOR' : 'KILLER') +
-          '</b><span class="what">' + (surv ? '살인마 2종 벤' : '생존자 퍽 2개 벤') + '</span></div>';
+          '</b><span class="what">' + (surv ? '살인마 2종 벤' : '생존자 퍽 ' + g.size + '개 벤') + '</span></div>';
         if (perMatch) {
           var tg = rg.filter(function (x) { return x.type === 'theme' && x.match === g.match; })[0];
           h += '<div class="slots">' + slots(tg) + slots(g) + '</div>';
@@ -132,7 +135,7 @@
   function paint() {
     var ids = BP.picks(room.bans, open.key), used = BP.usedElsewhere(room.bans, groups(), open);
     var focus = document.activeElement && document.activeElement.getAttribute('data-id');
-    document.getElementById('ttl').textContent = open.label.replace('·', ', ') + ' ' + BP.TYPE_NAME[open.type] + ' 벤 ' + ids.length + '/' + open.size;
+    document.getElementById('ttl').textContent = open.label.replace(/·/g, ', ') + ' ' + BP.TYPE_NAME[open.type] + ' 벤 ' + ids.length + '/' + open.size;
     var m = document.getElementById('msg');
     m.className = 'msg' + (msg ? ' bad' : '');
     m.textContent = msg || (ids.length ? '선택: ' + ids.map(function (i) { return BP.INDEX[open.type][i].name; }).join(', ') + ' (다시 누르면 빠져요)' : open.size + '개를 골라 주세요.');

@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:ital,wght@0,600;0,800;0,900;1,600;1,800;1,900&family=Noto+Sans+KR:wght@600;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=2">
+<title>대회 점수표 관리자</title>
+<style>
+body { min-height: 100vh; background: #0d0626 url(assets/bg.jpg) center/cover fixed; }
+:focus-visible { outline: 3px solid var(--y2); outline-offset: 2px; }
+.wrap { max-width: 1240px; margin: 0 auto; padding: 18px 16px 60px; }
+.head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+h1 { font-size: 26px; margin: 0; font-weight: 900; } h2 { font-size: 20px; margin: 0 0 10px; font-weight: 900; }
+.net { font-size: 14px; color: #ddd0ff; }
+.net.bad { background: var(--red); color: #fff; padding: 6px 12px; }
+.box { padding: 16px; margin-bottom: 14px; }
+.btn { background: var(--ink); padding: 10px 16px; border: 1px solid var(--line); }
+.btn:hover { border-color: var(--y2); }
+.btn.arm { background: var(--red); border-color: transparent; }
+.btn.on { background: #5f35ad; border-color: var(--y2); }
+.sub { font-size: 14px; font-weight: 600; color: #ddd0ff; line-height: 1.6; }
+.line { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+input, select { background: rgba(10, 4, 30, .7); border: 1px solid var(--line); padding: 8px 10px; width: 100%; font: inherit; color: inherit; }
+select option { background: #1a0d3d; }
+.scroll { overflow-x: auto; }
+table { width: 100%; min-width: 820px; border-collapse: separate; border-spacing: 0 6px; }
+th { font-size: 16px; padding: 8px; background: var(--ink); }
+th.s { background: #1b3a9c; } th.k { background: #7a1150; }
+td { background: rgba(14, 6, 40, .6); padding: 8px; text-align: center; font-size: 24px; font-weight: 900; }
+td.nm { text-align: left; width: 260px; font-size: 16px; font-weight: 800; }
+td.tot { font-size: 34px; width: 110px; border: 2px solid transparent; }
+td.tot.top { border-color: var(--y2); }
+.num { display: grid; grid-template-columns: 38px minmax(50px, 70px) 46px; gap: 4px; justify-content: center; }
+.num input { text-align: center; font-size: 22px; font-weight: 900; padding: 4px 0; }
+.num button { height: 46px; font-size: 24px; font-weight: 900; background: var(--ink); border: 1px solid var(--line); touch-action: manipulation; }
+.num button:last-child { background: #5f35ad; }
+.num button:hover { border-color: var(--y2); }
+.rounds { display: grid; gap: 8px; margin-bottom: 14px; }
+.round { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.mt { background: rgba(14, 6, 40, .6); border: 2px solid transparent; padding: 8px 10px; text-align: left; font-size: 13px; line-height: 1.45; min-width: 0; }
+.mt:hover { border-color: var(--line); } .mt.on { border-color: var(--y2); background: #35206b; }
+.mt b { display: flex; justify-content: space-between; font-size: 17px; font-weight: 900; }
+.mt div { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #ddd0ff; padding-right: 3px; }
+.sides { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 12px; }
+.side { background: rgba(14, 6, 40, .55); min-width: 0; }
+.side h3 { margin: 0; padding: 10px 14px; font-size: 18px; font-weight: 900; line-height: 1.35; display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 68px; }
+.side h3 small { display: block; font-size: 13px; font-weight: 600; } .side h3 em { font-size: 34px; font-weight: 900; }
+.cnt { display: grid; grid-template-columns: 1fr 60px 62px 112px; align-items: center; gap: 10px; padding: 10px 14px; }
+.cnt .t { font-size: 20px; } .cnt small { display: block; font-size: 13px; font-weight: 600; color: #ddd0ff; }
+.cnt .c { font-size: 42px; line-height: 1; font-weight: 900; text-align: center; }
+.cnt button { height: 70px; font-size: 32px; font-weight: 900; border: 1px solid var(--line); background: var(--ink); touch-action: manipulation; }
+.cnt button.plus { background: #5f35ad; } .cnt button.why { font-size: 15px; line-height: 1.3; }
+.cnt button:hover:not(:disabled) { border-color: var(--y2); } .cnt button:disabled { cursor: not-allowed; opacity: .45; }
+a { color: var(--y2); }
+@media (max-width: 760px) {
+  .round { grid-template-columns: 1fr 1fr; } .sides { gap: 8px; }
+  .side h3 { font-size: 14px; padding: 8px; min-height: 92px; align-items: flex-start; }
+  .cnt { grid-template-columns: 1fr 1.4fr; padding: 8px; gap: 8px; } .cnt .t { font-size: 17px; } .cnt .c { font-size: 34px; text-align: right; }
+}
+#who { font-size: 18px; margin-bottom: 12px; line-height: 1.5; }
+#who.warn { background: var(--red); padding: 8px 14px; }
+.teams { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 500px), 1fr)); gap: 14px; }
+.team { background: rgba(14, 6, 40, .55); padding: 14px; border: 1px solid transparent; min-width: 0; }
+.team > input { font-size: 18px; font-weight: 900; }
+.mem { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+.slot { position: relative; min-width: 0; }
+.slot .pic { width: 100%; aspect-ratio: 1; border: 2px dashed var(--line); background: rgba(10, 4, 30, .6) center/cover; font-size: 14px; line-height: 1.5; display: block; }
+.slot .pic.has { border-style: solid; }
+.slot.over .pic, .slot .pic:hover { border-color: var(--y2); }
+.slot .del { position: absolute; top: 4px; right: 4px; width: 28px; height: 28px; background: rgba(0, 0, 0, .75); font-size: 16px; }
+.slot input { margin-top: 6px; text-align: center; font-size: 15px; padding: 7px 4px; }
+.imp { display: none; margin-top: 12px; }
+.imp select { flex: 1; min-width: 0; width: auto; font-size: 14px; }
+.center { max-width: 600px; margin: 12vh auto 0; padding: 30px; text-align: center; line-height: 1.7; }
+.toast { position: fixed; left: 50%; bottom: 30px; transform: translateX(-50%); background: var(--ink); border: 1px solid var(--y2); padding: 12px 24px; z-index: 9; max-width: 92vw; }
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><div class="glass center">불러오는 중…</div></div>
+<input type="file" id="file" accept="image/*" hidden>
+<script src="config.js?v=2"></script>
+<script src="core.js?v=2"></script>
+<script>
+(function () {
+  var STORE = 'dbd_tourney_admin', TEAMINFO = 'dbd_teaminfo';   // TEAMINFO 는 벤픽 관리자가 읽는 이름이라 바꾸면 안 됨
+  var IMG = 360;                                                // 저장하는 프사 크기(px)
+  var app = document.getElementById('app'), file = document.getElementById('file');
+  var db, key = TN.hashParam('a') || remembered(), pub, team, data = { score: {}, matches: null }, score = data.score, cur = null, teams = {}, online = false;
+  var armed = null, armTimer, target = null, auction = null;
+
+  function remembered() { try { var v = localStorage.getItem(STORE); return /^[0-9a-f]{30}$/.test(v) ? v : null; } catch (e) { return null; } }
+  function $(id) { return document.getElementById(id); }
+  function note(h) { app.innerHTML = '<div class="glass center">' + h + '</div>'; }
+  function toast(t) {
+    document.querySelectorAll('.toast').forEach(function (x) { x.remove(); });
+    var el = document.createElement('div'); el.className = 'toast'; el.setAttribute('role', 'status'); el.textContent = t; document.body.appendChild(el);
+    setTimeout(function () { el.remove(); }, 2800);
+  }
+  addEventListener('hashchange', function () { location.reload(); });
+
+  TN.connect().then(function (d) { db = d; if (key) open(); else first(); })
+    .catch(function () { note('서버에 연결하지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.'); });
+
+  function first(extra) {
+    note((extra || '') + '<b>점수표를 만들면 바로 시작할 수 있어요.</b><br><span class="sub">한 번만 만들면 되고, 이 브라우저가 점수표를 기억해요.</span><br><br><button class="btn arm" data-act="create">점수표 만들기</button>');
+  }
+  function create() {
+    key = TN.secret(); pub = TN.secret(); team = TN.secret();
+    var up = {}, t = {};
+    TN.TEAMS.forEach(function (id) { t[id] = { name: TN.DEFAULT_NAMES[id] }; });
+    up['rooms/tsa_' + key] = { pub: pub, team: team };
+    up['rooms/tsp_' + pub] = { champ: 'auto' };
+    up['rooms/tmi_' + team] = { teams: t };
+    note('만드는 중…');
+    db.ref().update(up).then(open, function () { key = null; first('만들지 못했어요. 다시 눌러 주세요.<br><br>'); });
+  }
+  function open() {
+    db.ref('rooms/tsa_' + key).once('value').then(function (s) {
+      var v = s.val() || {};
+      pub = v.pub; team = v.team;
+      if (!pub || !team) return first('이 링크의 점수표를 찾을 수 없어요.<br><br>');
+      try { localStorage.setItem(STORE, key); localStorage.setItem(TEAMINFO, team); } catch (e) {}
+      if (location.hash !== '#a=' + key) history.replaceState(null, '', '#a=' + key);
+      skeleton();
+      db.ref('.info/connected').on('value', function (s) { online = !!s.val(); net(); });
+      db.ref('rooms/tsp_' + pub).on('value', function (s) {
+        score = data.score = s.val() || {};
+        // 처음 열면 점수가 적힌 마지막 경기부터 보여 줌
+        if (!cur) cur = TN.matches().reduce(function (id, m) { return score.games && score.games[m.id] ? m.id : id; }, 'R1M1');
+        render();
+      });
+      db.ref('rooms/tmi_' + team + '/matches').on('value', function (s) { data.matches = s.val(); render(); });
+      db.ref('rooms/tmi_' + team + '/teams').on('value', function (s) { teams = s.val() || {}; render(); });
+    }).catch(function () { note('서버에서 읽지 못했어요. 새로고침해 주세요.'); });
+  }
+
+  // ---------- 저장 ----------
+  function ready() { if (!online) { toast('서버 연결이 끊겨 있어요. 잠시 뒤 다시 해 주세요.'); render(); } return online; }
+  function failed() { toast('저장하지 못했어요. 인터넷 연결을 확인해 주세요.'); render(); }
+  function addRef(t) { return db.ref('rooms/tsp_' + pub + '/scores/' + t + '/add'); }
+  function teamRef(path) { return db.ref('rooms/tmi_' + team + '/teams/' + path); }
+  // 서버의 최신 값에 더하므로 두 사람이 같이 눌러도 점수가 사라지지 않음
+  function bump(id, f, d) {
+    if (ready()) db.ref('rooms/tsp_' + pub + '/games/' + id).transaction(function (g) {
+      g = g || {};
+      if (d > 0 && TN.blocked(g, f)) return;
+      g[f] = Math.max(0, TN.count(g, f) + d);
+      return g;
+    }).catch(failed);
+  }
+  function bumpAdd(t, d) { if (ready()) addRef(t).transaction(function (v) { return TN.clampAdd((v || 0) + d); }).catch(failed); }
+
+  // ---------- 화면 ----------
+  function skeleton() {
+    app.innerHTML = '<div class="head"><h1><span class="grad">대회 점수표 관리자</span></h1><span class="net" id="net"></span></div>' +
+      '<div class="glass box"><h2>경기 점수 올리기</h2><div class="rounds" id="rounds"></div><div class="sides" id="sides"></div>' +
+      '<div class="sub" style="margin-top:10px">대진은 <a href="../banpick/admin.html" target="_blank" rel="noopener">벤픽 관리자</a>에서 바꾸면 여기에도 바로 반영돼요.</div></div>' +
+
+      '<div class="glass box"><h2>합계 (방송 화면에 나오는 점수)</h2><div class="scroll"><table><thead><tr><th>TEAM</th>' +
+      TN.FIELDS.map(function (f) { return '<th class="' + f.side + '">' + f.name + '</th>'; }).join('') + '<th>추가 점수</th><th>TOTAL</th></tr></thead><tbody>' +
+      TN.TEAMS.map(function (t) {
+        var a = ' data-t="' + t + '"';
+        return '<tr><td class="nm" id="n_' + t + '"></td>' + TN.FIELDS.map(function (f) { return '<td id="' + t + f.id + '"></td>'; }).join('') +
+          '<td><div class="num"><button data-act="addminus"' + a + ' aria-label="추가 점수 빼기">−</button><input autocomplete="off" id="' + t + 'add" data-score' + a + ' aria-label="추가 점수"><button data-act="addplus"' + a + ' aria-label="추가 점수 더하기">+</button></div></td>' +
+          '<td class="tot" id="tot_' + t + '"></td></tr>';
+      }).join('') + '</tbody></table></div>' +
+      '<div class="sub">4명 전원 처치 보너스 +2점은 처치 점수에 들어가 있어요. 추가 점수는 감점이나 보정이 필요할 때만 쓰고, 방송 화면에는 TOTAL에만 더해져요.</div>' +
+      '<div class="line" style="margin-top:10px"><button class="btn" id="reset" data-act="reset"></button></div></div>' +
+
+      '<div class="glass box"><h2>우승 화면</h2><div id="who"></div><div class="line" id="champ"></div></div>' +
+
+      '<div class="glass box"><h2>방송 화면 (OBS)</h2><div class="line">' +
+      '<button class="btn" data-act="copy" data-v="score">점수표 주소 복사</button><button class="btn" data-act="view" data-v="score">점수표 열기</button>' +
+      '<button class="btn" data-act="copy" data-v="champion">우승 화면 주소 복사</button><button class="btn" data-act="view" data-v="champion">우승 화면 열기</button></div>' +
+      '<div class="sub" style="margin-top:8px">OBS 브라우저 소스에 넣고 너비 1920, 높이 1080으로 맞춰 주세요. 우승 화면은 지금 1위 팀이 바로 보이니 발표 전에는 방송에 띄우지 마세요.</div></div>' +
+
+      '<div class="glass box"><h2>팀 정보</h2><div class="sub">사진 칸을 누르면 파일을 고를 수 있어요. 디스코드에서 프사를 복사한 뒤 이름 칸을 누르고 Ctrl+V를 해도 들어가요. 우승 화면에는 왼쪽 위, 오른쪽 위, 왼쪽 아래, 오른쪽 아래 순서로 나와요.</div>' +
+      '<div class="line" style="margin:12px 0"><input id="auclink" autocomplete="off" style="flex:1;min-width:220px;width:auto" placeholder="경매 관리자 주소를 붙여넣으면 경매 때 쓴 사진과 이름을 가져올 수 있어요" aria-label="경매 관리자 주소"><button class="btn" data-act="auction">경매에서 불러오기</button></div>' +
+      '<div class="teams">' + TN.TEAMS.map(function (t, i) {
+        return '<div class="team"><input data-name="' + t + '" id="i_' + t + '" maxlength="60" autocomplete="off" aria-label="' + (i + 1) + '번째 팀 이름"><div class="mem">' + TN.MEMBERS.map(function (m, j) {
+          var a = ' data-t="' + t + '" data-m="' + m + '"';
+          return '<div class="slot"' + a + '><button class="pic" id="p_' + t + m + '" data-act="photo"' + a + ' aria-label="' + (j ? j + 1 + '번째 팀원' : '팀장') + ' 사진 고르기"></button><button class="del" id="d_' + t + m + '" data-act="delphoto"' + a + ' aria-label="사진 지우기">✕</button>' +
+            '<input data-member id="i_' + t + m + '"' + a + ' maxlength="30" autocomplete="off" placeholder="' + (j ? '팀원' : '팀장') + ' 이름" aria-label="' + (j ? j + 1 + '번째 팀원' : '팀장') + ' 이름"></div>';
+        }).join('') + '</div><div class="imp line"><select id="s_' + t + '" aria-label="경매 팀"></select><button class="btn" id="f_' + t + '" data-act="fill" data-t="' + t + '"></button></div></div>';
+      }).join('') + '</div></div>' +
+
+      '<div class="glass box"><div class="line"><button class="btn" data-act="copyteam">팀 정보 코드 복사</button><button class="btn" data-act="copyadmin">관리자 링크 복사</button></div>' +
+      '<div class="sub" style="margin-top:8px">팀 정보 코드는 벤픽 관리자를 다른 컴퓨터에서 쓸 때만 필요해요. 관리자 링크를 가진 사람은 점수를 바꿀 수 있어요.</div></div>';
+    render();
+  }
+  function net() { var n = $('net'); n.textContent = online ? '연결됨' : '연결 끊김'; n.className = 'net' + (online ? '' : ' bad'); }
+  function setInput(id, v) { var el = $(id); if (document.activeElement !== el) el.value = v; }
+  function tname(t) { return TN.name(teams[t] && teams[t].name, t); }
+  function member(t, m) { return (teams[t] && teams[t].members && teams[t].members[m]) || {}; }
+
+  function render() {
+    if (!$('champ')) return;
+    var top = TN.leaders(data), auto = TN.TEAMS.indexOf(score.champ) < 0, ch = TN.champion(data);
+    var foc = document.activeElement && document.activeElement.getAttribute('data-k');
+    renderGames();
+    if (foc) { var el = document.querySelector('[data-k="' + foc + '"]'); if (el) el.focus({ preventScroll: true }); }
+    TN.TEAMS.forEach(function (t) {
+      $('n_' + t).textContent = tname(t);
+      TN.FIELDS.forEach(function (f) { $(t + f.id).textContent = TN.val(data, t, f.id); });
+      setInput(t + 'add', TN.add(data, t));
+      $('tot_' + t).innerHTML = '<span class="grad">' + TN.total(data, t) + '</span>';
+      $('tot_' + t).classList.toggle('top', top.indexOf(t) >= 0);
+      setInput('i_' + t, (teams[t] && teams[t].name) || '');
+      TN.MEMBERS.forEach(function (m) {
+        var p = member(t, m), img = TN.image(p.img), pic = $('p_' + t + m);
+        setInput('i_' + t + m, p.name || '');
+        pic.style.backgroundImage = img ? 'url("' + img + '")' : '';
+        pic.classList.toggle('has', !!img);
+        pic.textContent = img ? '' : '사진 넣기';
+        $('d_' + t + m).hidden = !img;
+      });
+      $('f_' + t).textContent = armed === 'fill' + t ? '한 번 더 누르면 덮어써요' : '이 팀으로 채우기';
+      $('f_' + t).classList.toggle('arm', armed === 'fill' + t);
+    });
+    var tie = auto && top.length > 1;
+    $('who').className = tie ? 'warn' : '';
+    $('who').textContent = tie ? '동점이에요: ' + top.map(tname).join(', ') + '. 우승 화면이 비어 있으니 아래에서 우승 팀을 골라 주세요.'
+      : ch ? '지금 우승 화면에 나오는 팀: ' + tname(ch) + (auto ? '' : ' (직접 고름)') : '아직 점수가 없어서 우승 화면이 비어 있어요.';
+    $('champ').innerHTML = [['auto', '자동 (점수 1위)']].concat(TN.TEAMS.map(function (t) { return [t, tname(t)]; })).map(function (o) {
+      var on = o[0] === (auto ? 'auto' : score.champ);
+      return '<button class="btn' + (on ? ' on' : '') + '" aria-pressed="' + on + '" data-act="champ" data-v="' + o[0] + '">' + TN.esc(o[1]) + '</button>';
+    }).join('');
+    $('reset').textContent = armed === 'reset' ? '한 번 더 누르면 점수가 모두 0이 돼요' : '점수 초기화';
+    $('reset').classList.toggle('arm', armed === 'reset');
+  }
+
+  function renderGames() {
+    var ms = TN.matches(data.matches), m = ms.filter(function (x) { return x.id === cur; })[0] || ms[0], g = TN.game(data, m.id);
+    $('rounds').innerHTML = [0, 4, 8].map(function (i) {
+      return '<div class="round">' + ms.slice(i, i + 4).map(function (x) {
+        var y = TN.game(data, x.id), on = x.id === m.id;
+        return '<button class="mt' + (on ? ' on' : '') + '" aria-pressed="' + on + '" data-act="match" data-k="' + x.id + '" data-v="' + x.id + '"><b><span>' + x.id + '</span><span>' + TN.sidePoints(y, 's') + ' : ' + TN.sidePoints(y, 'k') + '</span></b>' +
+          '<div>생존 ' + TN.esc(tname(x.s)) + '</div><div>살인 ' + TN.esc(tname(x.k)) + '</div></button>';
+      }).join('') + '</div>';
+    }).join('');
+    $('sides').innerHTML = ['s', 'k'].map(function (sd) {
+      return '<div class="side"><h3 class="' + sd + '-bg"><span><small>' + m.id + ' ' + (sd === 's' ? '생존자' : '살인마') + '</small>' + TN.esc(tname(m[sd])) + '</span><em>+' + TN.sidePoints(g, sd) + '</em></h3>' +
+        TN.FIELDS.filter(function (f) { return f.side === sd; }).map(function (f) {
+          var why = TN.blocked(g, f.id), n = TN.count(g, f.id), bonus = TN.points(g, f.id) - n * f.pt;
+          return '<div class="cnt"><div class="t">' + f.name + '<small>' + (bonus ? '전원 처치 +' + bonus + '점 포함' : '1' + f.unit + '당 ' + f.pt + '점') + '</small></div><div class="c">' + n + '</div>' +
+            '<button data-act="minus" data-k="-' + f.id + '" data-f="' + f.id + '" aria-label="' + f.name + ' 빼기"' + (n ? '' : ' disabled') + '>−</button>' +
+            '<button class="plus' + (why ? ' why' : '') + '" data-act="plus" data-k="+' + f.id + '" data-f="' + f.id + '" aria-label="' + f.name + ' 더하기"' + (why ? ' disabled>' + why : '>+') + '</button></div>';
+        }).join('') + '</div>';
+    }).join('');
+  }
+
+  // ---------- 사진 ----------
+  // 가운데를 정사각형으로 잘라 줄인 JPEG 데이터 주소로 바꿈
+  function shrink(src) {
+    return new Promise(function (ok, no) {
+      var im = new Image();
+      im.onload = function () {
+        var s = Math.min(im.naturalWidth, im.naturalHeight), c = document.createElement('canvas'), x = c.getContext('2d');
+        if (!s) return no(new Error('size'));
+        c.width = c.height = IMG;
+        x.imageSmoothingQuality = 'high';
+        x.fillStyle = '#1c1138'; x.fillRect(0, 0, IMG, IMG);
+        x.drawImage(im, (im.naturalWidth - s) / 2, (im.naturalHeight - s) / 2, s, s, 0, 0, IMG, IMG);
+        ok(c.toDataURL('image/jpeg', .88));
+      };
+      im.onerror = function () { no(new Error('image')); };
+      im.src = src;
+    });
+  }
+  function savePhoto(t, m, blob) {
+    if (!blob || blob.type.indexOf('image/') !== 0) return toast('사진 파일만 넣을 수 있어요.');
+    if (!ready()) return;
+    var url = URL.createObjectURL(blob);
+    shrink(url).then(function (d) { return teamRef(t + '/members/' + m + '/img').set(d).then(function () { toast('사진을 넣었어요'); }, failed); },
+      function () { toast('이 사진은 열 수 없어요. PNG나 JPG로 넣어 주세요.'); }).then(function () { URL.revokeObjectURL(url); });
+  }
+  function imageIn(list) { return [].slice.call(list || []).filter(function (f) { return f.type.indexOf('image/') === 0; })[0]; }
+  file.addEventListener('change', function () { if (file.files[0] && target) savePhoto(target.t, target.m, file.files[0]); file.value = ''; });
+  document.addEventListener('paste', function (e) {
+    var s = e.target.closest && e.target.closest('.slot'), f = imageIn(e.clipboardData && e.clipboardData.files);
+    if (!f) return;
+    e.preventDefault();
+    if (s) savePhoto(s.dataset.t, s.dataset.m, f); else toast('사진을 넣을 사람의 이름 칸을 먼저 눌러 주세요.');
+  });
+  // 칸을 빗나가도 브라우저가 사진 파일을 열어 버리지 않게 막음
+  ['dragover', 'drop'].forEach(function (n) {
+    document.addEventListener(n, function (e) {
+      if ([].indexOf.call(e.dataTransfer.types, 'Files') < 0) return;
+      e.preventDefault();
+      var s = e.target.closest && e.target.closest('.slot');
+      document.querySelectorAll('.slot.over').forEach(function (x) { x.classList.remove('over'); });
+      if (s && n === 'dragover') s.classList.add('over');
+      if (s && n === 'drop') savePhoto(s.dataset.t, s.dataset.m, e.dataTransfer.files[0]);
+    });
+  });
+
+  // ---------- 경매 결과 가져오기 (경매방은 읽기만 함) ----------
+  function list(o) { return o ? Object.keys(o).map(function (k) { return o[k]; }).filter(Boolean) : []; }
+  function loadAuction() {
+    var m = $('auclink').value.match(/[#&]room=([A-Za-z0-9_-]+)/);
+    if (!m) return toast('경매 관리자 주소를 그대로 붙여넣어 주세요. (#room= 이 들어 있는 주소)');
+    if (!ready()) return;
+    db.ref('rooms/' + m[1]).once('value').then(function (s) {
+      var v = s.val();
+      if (!v || !v.data || !v.data.teams) return toast('이 주소의 경매방을 찾을 수 없어요.');
+      var players = v.data.players || {}, rosters = (v.live && v.live.rosters) || {};
+      auction = TN.TEAMS.map(function (t) {
+        var c = v.data.teams[t] || {};
+        return [{ name: c.captain || c.name || '', photo: c.photo }].concat(list(rosters[t]).map(function (r) { return players[r.id] || {}; })).slice(0, 4);
+      });
+      TN.TEAMS.forEach(function (t) {
+        $('s_' + t).innerHTML = '<option value="">경매 팀 고르기</option>' + auction.map(function (a, i) {
+          return '<option value="' + i + '">' + TN.esc(a.map(function (p) { return p.name || '?'; }).join(', ')) + '</option>';
+        }).join('');
+      });
+      document.querySelectorAll('.imp').forEach(function (x) { x.style.display = 'flex'; });
+      toast('불러왔어요. 팀마다 경매 팀을 골라 채워 주세요.');
+    }).catch(function () { toast('경매방을 읽지 못했어요.'); });
+  }
+  function fill(t) {
+    if (!ready()) return;
+    var a = auction[+$('s_' + t).value];
+    Promise.all(a.map(function (p) {
+      return (p.photo ? shrink(p.photo).catch(function () { return ''; }) : Promise.resolve('')).then(function (img) { return { name: String(p.name || '').slice(0, 30), img: img }; });
+    })).then(function (l) {
+      var ms = {}, miss = l.filter(function (p) { return !p.img; }).length;
+      l.forEach(function (p, i) { ms[TN.MEMBERS[i]] = p; });
+      return teamRef(t + '/members').set(ms).then(function () { toast(miss ? '채웠어요. 사진이 없는 사람이 ' + miss + '명 있어요.' : '이름과 사진을 채웠어요'); });
+    }).catch(failed);
+  }
+
+  // ---------- 조작 ----------
+  function link(v) { return location.href.split('#')[0].split('?')[0].replace(/[^\/]*$/, '') + v + '.html#p=' + pub + '&t=' + team; }
+  function copy(text, done) {
+    function manual() { window.prompt('아래 내용을 복사하세요', text); }
+    if (navigator.clipboard) navigator.clipboard.writeText(text).then(function () { toast(done); }, manual); else manual();
+  }
+  // 되돌릴 수 없는 동작은 두 번 눌러야 실행
+  function twice(id, was, go) {
+    if (was === id) return go();
+    armed = id; armTimer = setTimeout(function () { armed = null; render(); }, 4000);
+  }
+
+  app.addEventListener('change', function (e) {
+    var el = e.target, d = el.dataset;
+    if ('score' in d) {
+      var raw = el.value.trim().replace(/[−–]/g, '-');
+      if (!/^-?\d+$/.test(raw)) { el.value = TN.add(data, d.t); return toast('숫자만 적을 수 있어요.'); }
+      el.value = TN.clampAdd(raw);
+      if (ready()) addRef(d.t).set(+el.value).catch(failed);
+    } else if (d.name) { if (ready()) teamRef(d.name + '/name').set(el.value.trim()).catch(failed); }
+    else if ('member' in d) { if (ready()) teamRef(d.t + '/members/' + d.m + '/name').set(el.value.trim()).catch(failed); }
+  });
+  app.addEventListener('focusin', function (e) { if ('score' in e.target.dataset) e.target.select(); });
+  app.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.tagName === 'INPUT') e.target.blur(); });
+  app.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-act]');
+    if (!b) return;
+    var d = b.dataset, act = d.act, was = armed;
+    if (act === 'create') return create();
+    armed = null; clearTimeout(armTimer);
+    if (act === 'match') cur = d.v;
+    if (act === 'plus') bump(cur, d.f, 1);
+    if (act === 'minus') bump(cur, d.f, -1);
+    if (act === 'addplus') bumpAdd(d.t, 1);
+    if (act === 'addminus') bumpAdd(d.t, -1);
+    if (act === 'champ' && ready()) db.ref('rooms/tsp_' + pub + '/champ').set(d.v).catch(failed);
+    if (act === 'reset') twice('reset', was, function () { if (ready()) db.ref('rooms/tsp_' + pub).set({ champ: 'auto' }).catch(failed); });
+    if (act === 'photo') { target = { t: d.t, m: d.m }; file.click(); }
+    if (act === 'delphoto' && ready()) teamRef(d.t + '/members/' + d.m + '/img').remove().catch(failed);
+    if (act === 'auction') loadAuction();
+    if (act === 'fill') {
+      if ($('s_' + d.t).value === '') toast('경매 팀을 먼저 골라 주세요.');
+      else if (TN.MEMBERS.some(function (m) { var p = member(d.t, m); return p.name || p.img; })) twice('fill' + d.t, was, function () { fill(d.t); });
+      else fill(d.t);
+    }
+    if (act === 'copy') copy(link(d.v), d.v === 'score' ? '점수표 주소를 복사했어요' : '우승 화면 주소를 복사했어요');
+    if (act === 'view') window.open(link(d.v), '_blank', 'noopener');
+    if (act === 'copyteam') copy(team, '팀 정보 코드를 복사했어요');
+    if (act === 'copyadmin') copy(location.href, '관리자 링크를 복사했어요');
+    render();
+  });
+})();
+</script>
+</body>
+</html>

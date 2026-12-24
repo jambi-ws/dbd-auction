@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>맵 룰렛 관리자</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:ital,wght@0,600;0,800;0,900;1,600;1,800;1,900&family=Noto+Sans+KR:wght@600;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=2">
+<style>
+body { min-height: 100vh; background: #0d0626 url(assets/bg.jpg) center/cover fixed; }
+:focus-visible { outline: 3px solid var(--y2); outline-offset: 2px; }
+.wrap { max-width: 1500px; margin: 0 auto; padding: 16px 20px 40px; }
+.top { display: flex; align-items: center; gap: 16px; margin-bottom: 12px; }
+.top img { width: 130px; }
+.top h1 { margin: 0; font-size: 26px; font-weight: 900; flex: 1; }
+.net { font-size: 14px; white-space: nowrap; color: #ddd0ff; }
+.net.bad { background: var(--red); color: #fff; padding: 6px 12px; }
+.btn { background: var(--ink); padding: 11px 18px; border: 1px solid var(--line); }
+.btn:hover:not(:disabled) { border-color: var(--y2); }
+.btn.hot, .btn.arm { background: var(--red); border-color: transparent; }
+.btn:disabled, select:disabled { cursor: not-allowed; opacity: .45; }
+.sub { font-size: 14px; font-weight: 600; color: #ddd0ff; line-height: 1.6; }
+.box { padding: 14px 16px; margin-bottom: 12px; }
+.box h2 { margin: 0 0 10px; font-size: 18px; font-weight: 900; }
+.line { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.games { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+.game { background: rgba(14, 6, 40, .55); border: 2px solid transparent; padding: 8px 10px; text-align: left; min-width: 0; }
+.game:hover:not(:disabled) { border-color: var(--line); }
+.game.cur { border-color: var(--y2); }
+.game b { font-size: 18px; font-weight: 900; }
+.game span { display: block; font-size: 12px; font-weight: 600; color: #ddd0ff; line-height: 1.5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.game .r { color: var(--y2); font-weight: 800; font-size: 13px; }
+.two { display: grid; grid-template-columns: 1fr 754px; gap: 12px; align-items: start; }
+.tb { padding: 10px 14px; margin-bottom: 8px; border: 1px solid var(--line); font-size: 16px; line-height: 1.35; }
+.tb label { display: grid; grid-template-columns: 76px 1fr; align-items: center; gap: 10px; font-size: 15px; white-space: nowrap; }
+.tb label + label { margin-top: 8px; }
+select, input { flex: 1; min-width: 0; background: #1a0d42; border: 1px solid var(--line); padding: 9px 10px; font-size: 16px; font-style: normal; }
+.go { width: 100%; font-size: 28px; font-weight: 900; padding: 20px; margin: 10px 0; background: var(--red); }
+.go:hover:not(:disabled) { box-shadow: 0 0 0 2px var(--y2); }
+.go:disabled { cursor: not-allowed; opacity: .6; }
+.go.arm { background: #b35a00; font-size: 21px; }
+.res { font-size: 17px; margin-bottom: 10px; line-height: 1.5; }
+.res b { color: var(--y2); font-weight: 900; font-size: 21px; }
+.pv { position: relative; width: 720px; height: 405px; overflow: hidden; border: 1px solid var(--line); }
+.pv iframe { width: 1920px; height: 1080px; border: 0; transform: scale(.375); transform-origin: 0 0; pointer-events: none; }
+.maps { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 6px; margin-top: 10px; }
+.maps .map { aspect-ratio: 288 / 194; width: 100%; }
+.maps .map:hover:not(:disabled) { border-color: var(--y2); }
+.maps .map:disabled { cursor: not-allowed; }
+.maps .tx small { font-size: 10.5px; }
+.maps .tx b { font-size: 14px; }
+.map.win { border-color: var(--y2); box-shadow: 0 0 0 2px var(--y2); }
+.center { max-width: 600px; margin: 12vh auto 0; padding: 30px; text-align: center; line-height: 1.7; }
+.toast { position: fixed; left: 50%; bottom: 30px; transform: translateX(-50%); background: var(--ink); border: 1px solid var(--y2); padding: 12px 24px; z-index: 9; max-width: 92vw; }
+@media (max-width: 1180px) {
+  .two { grid-template-columns: 1fr; }
+  .pv { width: 100%; height: auto; aspect-ratio: 16 / 9; }
+  .games { grid-template-columns: repeat(4, 1fr); }
+}
+@media (max-width: 760px) {
+  .wrap { padding: 12px 10px 30px; }
+  .pvbox { display: none; }
+  .games { grid-template-columns: repeat(2, 1fr); }
+  .maps { grid-template-columns: repeat(3, 1fr); }
+  .maps .tx b { font-size: 12px; }
+  .maps .tx small { font-size: 9px; }
+}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><div class="glass center">불러오는 중…</div></div>
+<script src="config.js?v=2"></script>
+<script src="data.js?v=2"></script>
+<script src="core.js?v=2"></script>
+<script>
+(function () {
+  var STORE = 'dbd_maproulette_admin', BP_STORE = 'dbd_banpick_admin', app = document.getElementById('app');
+  var db, key = MR.param(location.hash, 'a') || saved(STORE), pub, bp = null, bpData = null, bpRef = null, room = null, online = false;
+  var armed = null, armTimer, busy = 0, busyTimer, names = MR.TEAMS.slice(), nameKey = null, nameRefs = [];
+
+  function saved(k) { try { var v = localStorage.getItem(k); return /^[0-9a-f]{30}$/.test(v) ? v : null; } catch (e) { return null; } }
+  function $(id) { return document.getElementById(id); }
+  function note(h) { app.innerHTML = '<div class="glass center">' + h + '</div>'; }
+  function toast(t) {
+    document.querySelectorAll('.toast').forEach(function (x) { x.remove(); });
+    var el = document.createElement('div'); el.className = 'toast'; el.setAttribute('role', 'status'); el.textContent = t; document.body.appendChild(el);
+    setTimeout(function () { el.remove(); }, 2600);
+  }
+  window.addEventListener('hashchange', function () { location.reload(); });
+
+  MR.connect().then(function (d) { db = d; if (key) open(); else first(); })
+    .catch(function () { note('서버에 연결하지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.'); });
+
+  function first(extra) {
+    note((extra || '') + '<b>맵 룰렛을 만들면 바로 시작할 수 있어요.</b><br><span class="sub">한 번만 만들면 되고, 이 브라우저가 기억해요.</span><br><br><button class="btn hot" data-act="create">맵 룰렛 만들기</button>');
+  }
+  function create() {
+    key = MR.secret(); pub = MR.secret();
+    var up = {};
+    up['rooms/mpa_' + key] = { pub: pub };
+    up['rooms/mpp_' + pub] = MR.fresh();
+    note('만드는 중…');
+    db.ref().update(up).then(open, function () { key = null; first('만들지 못했어요. 다시 눌러 주세요.<br><br>'); });
+  }
+  function open() {
+    db.ref('rooms/mpa_' + key).once('value').then(function (s) {
+      var v = s.val();
+      if (!v || !v.pub) return first('이 링크의 맵 룰렛을 찾을 수 없어요.<br><br>');
+      pub = v.pub;
+      try { localStorage.setItem(STORE, key); } catch (e) {}
+      if (location.hash !== '#a=' + key) history.replaceState(null, '', '#a=' + key);
+      skeleton();
+      db.ref('.info/connected').on('value', function (s) { online = !!s.val(); net(); followBracket(); });
+      db.ref('rooms/mpp_' + pub).on('value', function (s) {
+        var prev = room;
+        room = s.val();
+        followBracket();
+        if (prev && room && MR.spinNo(room) > MR.spinNo(prev)) {
+          busy = Date.now() + MR.SPIN_MS + MR.HOLD_MS; clearTimeout(busyTimer);
+          busyTimer = setTimeout(function () { busy = 0; render(); }, MR.SPIN_MS + MR.HOLD_MS);
+        }
+        render();
+      });
+      if (v.bp) link(v.bp); else fromBanpick(saved(BP_STORE), true);
+    }).catch(function () { note('서버에서 읽지 못했어요. 새로고침해 주세요.'); });
+  }
+
+  // 벤픽 연결: 벤픽에서 [벤 공개]를 누른 경기의 벤만 읽음 (공개 전 벤은 읽지 않음)
+  function fromBanpick(adminKey, quiet) {
+    if (!adminKey) return;
+    db.ref('rooms/bpa_' + adminKey + '/pub').once('value').then(function (s) {
+      if (s.val()) saveLink(s.val()); else if (!quiet) toast('그 주소의 벤픽방을 찾을 수 없어요.');
+    }).catch(function () { if (!quiet) toast('벤픽방을 읽지 못했어요.'); });
+  }
+  function saveLink(p) { db.ref('rooms/mpa_' + key + '/bp').set(p).catch(function () {}); link(p); }
+  function link(p) {
+    if (bpRef) bpRef.off();
+    bp = p; bpData = null; bpRef = db.ref('rooms/bpp_' + p);
+    bpRef.on('value', function (s) { bpData = s.val() || {}; linkNames(bpData.teams); followBracket(); render(); });
+  }
+  // 팀 이름은 점수표 관리자에 적은 것을 따라감
+  function linkNames(k) {
+    if (typeof k !== 'string' || !/^[0-9a-f]{30}$/.test(k) || k === nameKey) return;
+    nameRefs.forEach(function (r) { r.off(); });
+    nameKey = k;
+    nameRefs = MR.TEAMS.map(function (d, i) {
+      var ref = db.ref('rooms/tmi_' + k + '/teams/t' + i + '/name');
+      ref.on('value', function (s) { names[i] = s.val() || d; render(); }, function () {});
+      return ref;
+    });
+  }
+  // 벤픽에서 정한 대진을 그대로 따라감
+  function bpBracket() {
+    var out = {}, b = (bpData && bpData.bracket) || {};
+    if (bpData) MR.MATCHES.forEach(function (x) { out[x.id] = MR.valid(b[x.id]) ? b[x.id] : { k: x.k, s: x.s }; });
+    return out;
+  }
+  function followBracket() {
+    if (!room || !online) return;
+    var b = bpBracket(), diff = {}, n = 0;
+    MR.MATCHES.forEach(function (x) {
+      var v = b[x.id], m = MR.match(room, x.id);
+      if (MR.valid(v) && (v.k !== m.k || v.s !== m.s)) { diff[x.id] = { k: v.k, s: v.s }; n++; }
+    });
+    if (n) run('bracket', diff);
+  }
+  function one(v) { var x = v && v.theme; x = x && (typeof x === 'string' ? x : x[Object.keys(x)[0]]); return MR.THEME[x] ? x : ''; }
+  // 두 팀이 벤픽에서 공개한 맵 벤. 한 팀만 공개했을 수도 있고, 같은 상대와의 다른 경기에서 공개한 벤도 똑같이 적용됨
+  function revealed(m) {
+    var ms = (bpData && bpData.matches) || {}, out = { k: '', s: '' };
+    MR.partners(room, m).concat([m]).forEach(function (x) {
+      var v = ms[x.id];
+      if (!v) return;
+      [['k', x.k], ['s', x.s]].forEach(function (y) { var t = one(v[y[0]]); if (t) out[y[1] === m.k ? 'k' : 's'] = t; });
+    });
+    return out.k || out.s ? out : null;
+  }
+  function differs(p, b) { return !!p && ((p.k && p.k !== b.k) || (p.s && p.s !== b.s)); }
+
+  function run(act) {
+    var args = [].slice.call(arguments, 1);
+    if (!online) return toast('서버 연결이 끊겨 있어요. 잠시 뒤 다시 눌러 주세요.');
+    db.ref('rooms/mpp_' + pub).transaction(function (r) {
+      if (r) MR.ACTIONS[act].apply(null, [r].concat(args));
+      return r;
+    }, null, false).catch(function () { toast('저장하지 못했어요. 인터넷 연결을 확인해 주세요.'); });
+  }
+
+  function skeleton() {
+    app.innerHTML = '<div class="top"><img src="assets/logo.png" alt=""><h1>맵 룰렛 관리자</h1><span class="net" id="net"></span></div>' +
+      '<div class="glass box"><h2>1. 경기 선택</h2><div class="games" id="games"></div></div>' +
+      '<div class="two"><div class="glass box" id="ctl"></div><div class="glass box pvbox"><h2>방송 화면 미리보기</h2><div class="pv"><iframe title="방송 화면 미리보기" src="overlay.html#p=' + pub + '&mute=1" tabindex="-1"></iframe></div></div></div>' +
+      '<div class="glass box" id="list"></div>' +
+      '<div class="glass box" id="set"></div>';
+  }
+  function net() { var n = $('net'); if (!n) return; n.textContent = online ? '연결됨' : '연결 끊김'; n.className = 'net' + (online ? '' : ' bad'); }
+  function set(el, h) { if (el._h !== h) { el._h = h; el.innerHTML = h; } }
+  function arm(act, cls, a, b, dis) { return '<button class="' + cls + (armed === act ? ' arm' : '') + '" data-f="' + act + '" data-act="' + act + '"' + (dis ? ' disabled' : '') + '>' + (armed === act ? b : a) + '</button>'; }
+  function shownText(id) { return id ? MR.THEME[id].name : '공개 전'; }
+
+  // 추첨을 누르기 전에 확인할 것. 문제가 없으면 ''
+  function warn(m) {
+    var b = MR.bansOf(room, m), p = revealed(m);
+    if (MR.result(room, m)) return '이미 뽑은 맵이 있어요. 한 번 더 누르면 다시 추첨';
+    if (differs(p, b)) return '벤픽에서 공개된 벤과 달라요. 한 번 더 누르면 추첨';
+    if (!b.k || !b.s) return '테마 벤이 비어 있어요. 한 번 더 누르면 추첨';
+    return '';
+  }
+
+  function render() {
+    if (!$('games')) return;
+    if (!room) return note('맵 룰렛 데이터가 없어요. 새로고침해 주세요.');
+    var foc = document.activeElement && document.activeElement.getAttribute('data-f');
+    var m = MR.current(room), spin = busy > Date.now(), dis = spin ? ' disabled' : '', win = spin ? null : MR.result(room, m), b = MR.bansOf(room, m), p = revealed(m), n = MR.pool(room, m).length;
+    set($('games'), MR.matches(room).map(function (x) {
+      var r = !(spin && x.id === m.id) && MR.result(room, x);
+      return '<button class="game' + (x.id === m.id ? ' cur' : '') + '" data-f="' + x.id + '" data-act="select" data-v="' + x.id + '"' + dis + '><b>' + x.id + '</b><span>살인마 ' + MR.esc(names[x.k]) + '</span><span>생존자 ' + MR.esc(names[x.s]) +
+        '</span><span class="r">' + (r ? MR.esc(r.name) : '추첨 전') + '</span></button>';
+    }).join(''));
+
+    var fixed = MR.valid(bpBracket()[m.id]);
+    function side(s) {
+      return '<div class="tb ' + s + '-bg">' + '<label>' + (s === 'k' ? '살인마 팀' : '생존자 팀') + ' <select data-f="t' + s + '" data-team="' + s + '"' + (spin || fixed ? ' disabled' : '') + '>' +
+        names.map(function (n, i) { return '<option value="' + i + '"' + (m[s] === i ? ' selected' : '') + '>' + MR.esc(n) + '</option>'; }).join('') + '</select></label><label>테마 벤 <select data-f="b' + s + '" data-ban="' + s + '"' + dis + '><option value="">없음</option>' +
+        MR.THEMES.map(function (t) { return '<option value="' + t[0] + '"' + (b[s] === t[0] ? ' selected' : '') + '>' + t[1] + ' (맵 ' + t[2].length + '개)</option>'; }).join('') + '</select></label></div>';
+    }
+    var same = p && !differs(p, b), from = !bp ? '아래 설정에서 벤픽방을 연결하면 공개된 벤을 불러올 수 있어요.' :
+      !p ? '벤픽에서 아직 이 경기의 맵 벤을 공개하지 않았어요.' : same ? '벤픽에서 공개된 벤과 같아요.' : '벤픽에서 공개된 벤: ' + '생존자 팀 ' + shownText(p.s) + ', 살인마 팀 ' + shownText(p.k);
+    set($('ctl'), '<h2>2. 대진과 테마 벤 확인</h2>' + side('s') + side('k') + (fixed ? '<div class="sub" style="margin-bottom:8px">대진은 벤픽 관리자에서 정한 대로 따라가요. 바꾸려면 벤픽 관리자에서 바꿔 주세요.</div>' : '') +
+      '<div class="line"><button class="btn" data-f="import" data-act="import"' + (p && !same && !spin ? '' : ' disabled') + '>벤픽에서 불러오기</button><span class="sub">' + from + '</span></div>' +
+      '<h2 style="margin-top:16px">3. 추첨</h2>' +
+      (spin || !n ? '<button class="go" disabled>' + (spin ? '추첨 중…' : '추첨할 맵이 없어요') + '</button>' : arm('spin', 'go', (win ? '다시 추첨' : '추첨 시작') + ' (' + n + '개 중 1개)', warn(m))) +
+      '<div class="res">' + m.id + ' 결과: ' + (win ? '<b>' + MR.esc(win.name) + '</b> (' + win.themeName + ')' : spin ? '추첨 중' : '아직 없음') + '</div>' +
+      '<div class="line">' +
+      arm('clear', 'btn', '이 경기 결과 지우고 대기 화면으로', '한 번 더 누르면 지워져요', !win) + '</div>');
+
+    var off = Object.keys(room.off || {}).length;
+    set($('list'), '<div class="line"><h2 style="margin:0">맵 목록</h2><span class="sub">맵을 누르면 모든 경기의 추첨에서 빠지고, 다시 누르면 들어가요. 벤한 테마와 같은 상대와의 이전 경기 맵은 자동으로 빠져요.</span>' +
+      (off ? '<button class="btn" data-f="allOn" data-act="allOn"' + dis + '>직접 뺀 맵 ' + off + '개 모두 되돌리기</button>' : '') + '</div><div class="maps">' + MR.MAPS.map(function (x) {
+        var w = MR.why(room, m, x), isOff = !!(room.off && room.off[x.id]), isWin = win && win.id === x.id, lock = spin || w === 'ban' || w === 'used';
+        return '<button class="map' + (isWin ? ' win' : w ? ' x ' + w : '') + '" data-f="' + x.id + '" data-act="off" data-v="' + x.id + '" aria-pressed="' + isOff + '"' + (lock ? ' disabled' : '') + '>' + MR.tile(x) +
+          (isWin || w ? '<span class="why">' + (isWin ? '당첨' : { ban: 'BAN', used: '이전 경기', off: '제외' }[w]) + '</span>' : '') + '</button>';
+      }).join('') + '</div>');
+
+    set($('set'), '<h2>설정</h2><div class="line"><button class="btn hot" data-f="copy" data-act="copy">OBS 주소 복사</button><button class="btn" data-f="copyadmin" data-act="copyadmin">관리자 링크 복사</button>' +
+      arm('reset', 'btn', '전체 초기화', '한 번 더 누르면 벤과 결과가 모두 지워져요 (대진은 남아요)', spin) + '</div>' +
+      '<div class="sub" style="margin:8px 0">OBS 브라우저 소스에 너비 1920, 높이 1080으로 넣어 주세요. 관리자 링크는 룰렛을 조종할 사람에게만 보내세요.</div>' +
+      '<div class="line"><span class="sub">벤픽 연결: ' + (bp ? '연결됨' : '연결 안 됨') + '</span><input id="bplink" data-f="bplink" autocomplete="off" placeholder="' + (bp ? '다른 벤픽방으로 바꾸려면 주소를 붙여넣으세요' : '벤픽 관리자 주소나 방송 화면 주소를 붙여넣으세요') + '" aria-label="벤픽 주소"><button class="btn" data-f="link" data-act="link">연결</button></div>');
+    if (foc && !(document.activeElement && document.activeElement.getAttribute('data-f') === foc)) { var el = document.querySelector('[data-f="' + foc + '"]'); if (el) el.focus({ preventScroll: true }); }
+  }
+
+  function url(h) { return location.href.split('#')[0].split('?')[0].replace(/[^\/]*$/, '') + h; }
+  function copy(text, done) {
+    function manual() { window.prompt('아래 주소를 복사하세요', text); }
+    if (navigator.clipboard) navigator.clipboard.writeText(text).then(function () { toast(done); }, manual); else manual();
+  }
+
+  app.addEventListener('change', function (e) {
+    var s = e.target.getAttribute('data-ban'), t = e.target.getAttribute('data-team'), m = room && MR.current(room);
+    if (t) {
+      // 상대 팀과 같은 팀을 고르면 두 팀의 자리를 바꿈
+      var v = +e.target.value, one = {}, o = t === 'k' ? 's' : 'k';
+      one[m.id] = {}; one[m.id][t] = v; one[m.id][o] = m[o] === v ? m[t] : m[o];
+      return run('bracket', one);
+    }
+    if (!s) return;
+    var b = MR.bansOf(room, m);
+    b[s] = e.target.value;
+    run('bans', m.id, b.k, b.s);
+  });
+  app.addEventListener('click', function (e) {
+    var el = e.target.closest('[data-act]');
+    if (!el) return;
+    var act = el.getAttribute('data-act'), v = el.getAttribute('data-v'), was = armed;
+    if (act === 'create') return create();
+    var m = MR.current(room);
+    armed = null; clearTimeout(armTimer);
+    function twice() {
+      if (was === act) return true;
+      armed = act; armTimer = setTimeout(function () { armed = null; render(); }, 4000);
+      return false;
+    }
+    if (act === 'select') run('select', v);
+    if (act === 'import') { var p = revealed(m); if (p) run('bans', m.id, p.k || MR.bansOf(room, m).k, p.s || MR.bansOf(room, m).s); }
+    if (act === 'spin' && (!warn(m) || twice())) run('spin', m.id, MR.spinNo(room));
+    if (act === 'clear' && twice()) run('clear', m.id);
+    if (act === 'off') run('off', v, !(room.off && room.off[v]));
+    if (act === 'allOn') run('allOn');
+    if (act === 'reset' && twice()) run('reset');
+    if (act === 'copy') copy(url('overlay.html#p=' + pub), 'OBS 주소를 복사했어요');
+    if (act === 'copyadmin') copy(url('admin.html#a=' + key), '관리자 링크를 복사했어요');
+    if (act === 'link') {
+      var t = $('bplink').value.trim(), a = MR.param(t, 'a'), q = MR.param(t, 'p');
+      if (a) fromBanpick(a); else if (q) saveLink(q); else toast('벤픽 관리자 주소나 방송 화면 주소를 붙여넣어 주세요.');
+    }
+    render();
+  });
+})();
+</script>
+</body>
+</html>
