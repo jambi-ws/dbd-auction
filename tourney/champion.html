@@ -7,15 +7,14 @@
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@1,900&family=Noto+Sans+KR:wght@900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 <title>우승 화면</title>
 <style>
-/* 칸 위치는 배경 그림(assets/champion.jpg)의 액자에 맞춘 값 */
-#stage { background: url(assets/champion.jpg) 0 0 / 1920px 1080px; font-family: 'Inter', 'Noto Sans KR', sans-serif; font-weight: 900; letter-spacing: -.03em; }
-/* 공개 영상. 끝날 때 .align 이 영상 속 트로피와 액자를 배경 그림의 자리에 정확히 겹쳐 놓고, .out 이 서서히 걷어 냄 */
-#film { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; object-fit: fill; transform-origin: 0 0; }
-#film.align { transform: matrix(1.0146, 0, 0, 1.0329, 3.1, .2); transition: transform 1s ease-in-out; }
-#film.out { opacity: 0; transition: opacity .8s ease-in-out; }
+/* 배경 그림(assets/champion.jpg?v=4)은 영상의 마지막 장면과 같은 그림 */
+#stage { background: url(assets/champion.jpg?v=4) 0 0 / 1920px 1080px; font-family: 'Inter', 'Noto Sans KR', sans-serif; font-weight: 900; letter-spacing: -.03em; }
+/* 공개 영상. 끝나면 마지막 장면에서 그대로 멈춰 우승 화면의 배경이 됨. .off 는 영상을 못 틀었을 때만 씀 */
+#film { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; object-fit: fill; }
+#film.off { visibility: hidden; }
 #app, #fx { position: absolute; inset: 0; pointer-events: none; }
 .ph { position: absolute; overflow: hidden; border-radius: 19px; background: #161030; border: 2px solid #34356f; }
 .ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -23,27 +22,27 @@
 .ph .nm { position: absolute; left: 14px; right: 12px; bottom: 9px; height: 43px; padding: 0 8px; border-radius: 11px; background: var(--ink); display: flex; align-items: center; justify-content: center; white-space: nowrap; }
 .nm .grad { background-image: linear-gradient(90deg, #fbffb8, #f0ff50); padding: 0 .12em; filter: drop-shadow(0 0 5px rgba(240, 255, 90, .55)); }
 .ph::after { content: ''; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 35%, rgba(255, 246, 200, .75) 50%, transparent 65%) no-repeat -420px 0 / 420px 100%; }
-.in .ph { animation: up .7s cubic-bezier(.2, 1.3, .4, 1) both; }
+.in .ph { animation: up .9s ease-out both; }
 .in .ph::after { animation: shine .9s .3s ease-out both; animation-delay: inherit; }
-@keyframes up { 0% { opacity: 0; transform: translateY(50px) scale(.8); } 100% { opacity: 1; transform: none; } }
+@keyframes up { 0% { opacity: 0; transform: scale(.94); } 100% { opacity: 1; transform: none; } }
 @keyframes shine { to { background-position: 420px 0; } }
 </style>
 </head>
 <body class="stagebody">
 <div id="stage">
+  <video id="film" poster="assets/champion_intro.jpg?v=4" preload="auto" playsinline></video>
   <canvas id="fx" width="1920" height="1080"></canvas>
   <div id="app"></div>
-  <video id="film" poster="assets/champion_intro.jpg" preload="auto" playsinline></video>
   <div id="msg"></div>
 </div>
-<script src="config.js?v=3"></script>
-<script src="core.js?v=3"></script>
+<script src="config.js?v=4"></script>
+<script src="core.js?v=4"></script>
 <script>
 (function () {
-  var FRAMES = [[263, 389, 252, 259], [1409, 391, 246, 255], [265, 727, 247, 252], [1409, 727, 247, 255]];   // 사진 칸의 [왼쪽, 위, 너비, 높이]
+  var FRAMES = [[256, 376, 248, 251], [1386, 378, 242, 247], [258, 704, 243, 244], [1386, 704, 243, 247]];   // 영상 마지막 장면의 액자에 맞춘 사진 칸 [왼쪽, 위, 너비, 높이]
   var pub = TN.hashParam('p'), team = TN.hashParam('t'), app = document.getElementById('app');
   var RAIN = 9;                             // 꽃가루가 새로 떨어지는 시간(초)
-  var ALIGN = 1.1;                          // 영상이 끝나기 몇 초 전부터 배경 그림 자리에 맞추는지
+  var FILM = 'assets/champion_intro.mp4?v=4';
   var STALL = 6000;                         // 영상이 이 시간(1000 = 1초) 동안 나아가지 않으면 건너뛰고 우승 화면을 보여 줌
   var data = {}, champ, info = null, ref = null, bits = [], raf = 0;
   var film = document.getElementById('film'), mode = 'hold', shown = 0, fresh = false, guard = 0;
@@ -58,7 +57,7 @@
     app.className = '';
     app.innerHTML = TN.MEMBERS.map(function (m, i) {
       var p = ms[m] || {}, img = TN.image(p.img), f = FRAMES[i];
-      return '<div class="ph" style="left:' + f[0] + 'px;top:' + f[1] + 'px;width:' + f[2] + 'px;height:' + f[3] + 'px;animation-delay:' + (.35 + i * .2) + 's">' +
+      return '<div class="ph" style="left:' + f[0] + 'px;top:' + f[1] + 'px;width:' + f[2] + 'px;height:' + f[3] + 'px;animation-delay:' + (.1 + i * .2) + 's">' +
         (img ? '<img alt="" src="' + img + '">' : '<i>?</i>') + '<div class="nm"><span class="grad">' + TN.esc(p.name || '') + '</span></div></div>';
     }).join('');
     fitAll();
@@ -70,8 +69,8 @@
 
   // ---------- 공개 순서: hold(영상 첫 장면에서 대기) -> film(영상 재생) -> page(우승 화면) ----------
   // 영상을 통째로 받아 두어 공개 버튼을 눌렀을 때 끊기지 않게 함
-  var loaded = fetch('assets/champion_intro.mp4').then(function (r) { if (!r.ok) throw 0; return r.blob(); })
-    .then(function (b) { film.src = URL.createObjectURL(b); }).catch(function () { film.src = 'assets/champion_intro.mp4'; });
+  var loaded = fetch(FILM).then(function (r) { if (!r.ok) throw 0; return r.blob(); })
+    .then(function (b) { film.src = URL.createObjectURL(b); }).catch(function () { film.src = FILM; });
 
   function watch() { clearTimeout(guard); guard = setTimeout(function () { if (mode === 'film') page(); }, STALL); }
   function hold() {
@@ -93,18 +92,14 @@
   }
   function page() {
     mode = 'page'; fresh = true; clearTimeout(guard);
-    film.classList.add('out');
+    if (!film.ended) film.className = 'off';
     show();
   }
   function show() {
     if (mode !== 'page' || !info) return;
     render(fresh); fresh = false;
   }
-  film.addEventListener('timeupdate', function () {
-    if (mode !== 'film') return;
-    watch();
-    if (film.duration - film.currentTime < ALIGN) film.classList.add('align');
-  });
+  film.addEventListener('timeupdate', function () { if (mode === 'film') watch(); });
   film.addEventListener('ended', function () { if (mode === 'film') page(); });
 
   function pick() {
