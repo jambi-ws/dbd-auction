@@ -7,13 +7,14 @@
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@1,900&family=Noto+Sans+KR:wght@900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 <title>우승 화면</title>
 <style>
-/* 배경 그림(assets/champion.jpg?v=4)은 영상의 마지막 장면과 같은 그림 */
-#stage { background: url(assets/champion.jpg?v=4) 0 0 / 1920px 1080px; font-family: 'Inter', 'Noto Sans KR', sans-serif; font-weight: 900; letter-spacing: -.03em; }
-/* 공개 영상. 끝나면 마지막 장면에서 그대로 멈춰 우승 화면의 배경이 됨. .off 는 영상을 못 틀었을 때만 씀 */
-#film { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; object-fit: fill; }
+/* 아래부터: 움직이는 배경(#loop), 우승 이미지(#art, 사용자 디자인), 공개 영상(#film), 꽃가루(#fx), 사진(#app) */
+#stage {  font-family: 'Inter', 'Noto Sans KR', sans-serif; font-weight: 900; letter-spacing: -.03em; }
+#loop, #art, #film { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; object-fit: fill; }
+/* 영상 속 트로피, 제목, 액자는 파일 단계에서 우승 이미지와 같은 자리로 맞춰 둠. 그래서 .out 으로 걷히면 배경만 바뀌어 보임 */
+#film.out { opacity: 0; visibility: hidden; transition: opacity 1.4s ease-in-out, visibility 0s 1.4s; }
 #film.off { visibility: hidden; }
 #app, #fx { position: absolute; inset: 0; pointer-events: none; }
 .ph { position: absolute; overflow: hidden; border-radius: 19px; background: #161030; border: 2px solid #34356f; }
@@ -30,19 +31,21 @@
 </head>
 <body class="stagebody">
 <div id="stage">
-  <video id="film" poster="assets/champion_intro.jpg?v=4" preload="auto" playsinline></video>
+  <video id="loop" src="assets/bg_loop.mp4" poster="assets/bg.jpg" autoplay muted loop playsinline></video>
+  <img id="art" src="assets/champion_art.webp?v=5" alt="">
+  <video id="film" poster="assets/champion_intro.jpg?v=5" preload="auto" playsinline></video>
   <canvas id="fx" width="1920" height="1080"></canvas>
   <div id="app"></div>
   <div id="msg"></div>
 </div>
-<script src="config.js?v=4"></script>
-<script src="core.js?v=4"></script>
+<script src="config.js?v=5"></script>
+<script src="core.js?v=5"></script>
 <script>
 (function () {
-  var FRAMES = [[256, 376, 248, 251], [1386, 378, 242, 247], [258, 704, 243, 244], [1386, 704, 243, 247]];   // 영상 마지막 장면의 액자에 맞춘 사진 칸 [왼쪽, 위, 너비, 높이]
+  var FRAMES = [[263, 389, 252, 259], [1409, 391, 246, 255], [265, 727, 247, 252], [1409, 727, 247, 255]];   // 우승 이미지의 액자에 맞춘 사진 칸 [왼쪽, 위, 너비, 높이]
   var pub = TN.hashParam('p'), team = TN.hashParam('t'), app = document.getElementById('app');
   var RAIN = 9;                             // 꽃가루가 새로 떨어지는 시간(초)
-  var FILM = 'assets/champion_intro.mp4?v=4';
+  var FILM = 'assets/champion_intro.mp4?v=5';
   var STALL = 6000;                         // 영상이 이 시간(1000 = 1초) 동안 나아가지 않으면 건너뛰고 우승 화면을 보여 줌
   var data = {}, champ, info = null, ref = null, bits = [], raf = 0;
   var film = document.getElementById('film'), mode = 'hold', shown = 0, fresh = false, guard = 0;
@@ -57,7 +60,7 @@
     app.className = '';
     app.innerHTML = TN.MEMBERS.map(function (m, i) {
       var p = ms[m] || {}, img = TN.image(p.img), f = FRAMES[i];
-      return '<div class="ph" style="left:' + f[0] + 'px;top:' + f[1] + 'px;width:' + f[2] + 'px;height:' + f[3] + 'px;animation-delay:' + (.1 + i * .2) + 's">' +
+      return '<div class="ph" style="left:' + f[0] + 'px;top:' + f[1] + 'px;width:' + f[2] + 'px;height:' + f[3] + 'px;animation-delay:' + (.6 + i * .2) + 's">' +
         (img ? '<img alt="" src="' + img + '">' : '<i>?</i>') + '<div class="nm"><span class="grad">' + TN.esc(p.name || '') + '</span></div></div>';
     }).join('');
     fitAll();
@@ -92,7 +95,7 @@
   }
   function page() {
     mode = 'page'; fresh = true; clearTimeout(guard);
-    if (!film.ended) film.className = 'off';
+    film.className = film.ended ? 'out' : 'off';
     show();
   }
   function show() {

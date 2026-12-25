@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>경기 중 상단 바</title>
+<style>
+html, body { margin: 0; background: transparent; }
+body { position: relative; width: 1920px; height: 1080px; overflow: hidden; }
+#bars { position: absolute; inset: 0; isolation: isolate; }
+#bars img { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; opacity: 0; transition: opacity .5s linear; mix-blend-mode: plus-lighter; }
+#bars img.on { opacity: 1; }
+#msg { position: absolute; left: 0; top: 0; padding: 20px 30px; font: 700 28px/1.5 'Malgun Gothic', sans-serif; color: #fff; background: #0d0626; }
+</style>
+</head>
+<body>
+<div id="bars"></div>
+<script src="config.js?v=10"></script>
+<script src="data.js?v=10"></script>
+<script src="core.js?v=10"></script>
+<script>
+// 게임 화면 위에 얹는 상단 바. 벤픽 관리자의 [경기 선택]을 따라 바뀌고, 바 바깥은 투명합니다.
+// rooms/bpp_<공개용 키> 의 current 와 bracket 만 읽습니다.
+// 그림은 assets/bars/ 에 처음 대진(data.js)의 경기 이름으로 들어 있습니다. 왼쪽이 살인마 팀, 오른쪽이 생존자 팀입니다.
+// 12장이 네 팀의 모든 조합이라서, 대진을 바꿔도 두 팀에 맞는 그림을 찾아 씁니다.
+(function () {
+  var box = document.getElementById('bars'), key = BP.hashParam('p'), imgs = {};
+  window.addEventListener('hashchange', function () { location.reload(); });
+  if (!key) {
+    document.body.insertAdjacentHTML('beforeend', '<div id="msg">상단 바 주소가 올바르지 않아요. 벤픽 관리자에서 [상단 바 주소 복사]를 다시 눌러 주세요.</div>');
+    return;
+  }
+  // 바꿀 때 끊기지 않게 12장을 미리 불러 둠
+  BP.MATCHES.forEach(function (m) {
+    var im = new Image();
+    im.alt = ''; im.src = 'assets/bars/' + m.id + '.png?v=10';
+    imgs[m.k + '-' + m.s] = im;
+    box.appendChild(im);
+  });
+  function show(current, bracket) {
+    var ms = BP.matchesOf(bracket), m = ms.filter(function (x) { return x.id === current; })[0] || ms[0];
+    Object.keys(imgs).forEach(function (p) { imgs[p].classList.toggle('on', p === m.k + '-' + m.s); });
+  }
+  // 방송에 오류 글자가 나가지 않도록, 연결하지 못하면 투명한 채로 두고 10초 뒤 다시 시도
+  function retry() { setTimeout(function () { location.reload(); }, 10000); }
+  BP.connect().then(function (db) {
+    db.ref('rooms/bpp_' + key).on('value', function (s) { var v = s.val() || {}; show(v.current, v.bracket); }, retry);
+  }).catch(retry);
+})();
+</script>
+</body>
+</html>

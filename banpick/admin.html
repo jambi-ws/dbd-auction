@@ -8,16 +8,16 @@
 <title>벤픽 관리자</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@500;600;800;900&family=Noto+Sans+KR:wght@500;600;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=9">
+<link rel="stylesheet" href="style.css?v=10">
 </head>
 <body>
 <div class="wrap" style="max-width:1200px">
   <img class="logo" src="assets/logo.png" alt="데바데 라이벌스2">
   <div id="app"><div class="glass center">불러오는 중…</div></div>
 </div>
-<script src="config.js?v=9"></script>
-<script src="data.js?v=9"></script>
-<script src="core.js?v=9"></script>
+<script src="config.js?v=10"></script>
+<script src="data.js?v=10"></script>
+<script src="core.js?v=10"></script>
 <script>
 (function () {
   var STORE = 'dbd_banpick_admin';
@@ -113,6 +113,7 @@
       '<button class="btn" data-act="openteams">프사와 이름 등록 (점수표)</button><button class="btn" data-act="linkcode">팀 정보 코드 넣기</button><span class="sub">' + t + '</span></div>';
   }
   function overlayLink() { return location.href.split('#')[0].split('?')[0].replace(/[^\/]*$/, '') + 'overlay.html#p=' + conf.pub; }
+  function barLink() { return overlayLink().replace('overlay.html#', 'bar.html#'); }
   // 네 부분별로 채운 수
   function filled(m) {
     var b = BP.matchBans(m, rooms), out = {};
@@ -210,8 +211,10 @@
     var m = current(), all = matches();
     return '<div class="glass panel"><div class="line"><span class="lab">방송 화면</span><button class="btn" data-act="copyoverlay">방송 화면 주소 복사</button>' +
       '<button class="btn" data-act="openoverlay">방송 화면 열기</button><button class="btn' + (armed === 'hideall' ? ' on' : '') + '" data-act="hideall">' +
-      (armed === 'hideall' ? '한 번 더 누르면 모두 취소돼요' : '모든 경기 공개 취소') + '</button></div>' + infoLine() +
-      '<div class="line"><span class="lab">경기 선택</span><span class="sub">누르면 방송 화면이 바로 그 경기로 바뀌어요. 점은 공개한 벤이에요.</span></div>' +
+      (armed === 'hideall' ? '한 번 더 누르면 모두 취소돼요' : '모든 경기 공개 취소') + '</button></div>' +
+      '<div class="line"><span class="lab">상단 바</span><button class="btn" data-act="copybar">상단 바 주소 복사</button><button class="btn" data-act="openbar">상단 바 열기</button>' +
+      '<span class="sub">경기 중 게임 화면 위에 얹는 바예요. 바 바깥은 투명해요.</span></div>' + infoLine() +
+      '<div class="line"><span class="lab">경기 선택</span><span class="sub">누르면 방송 화면과 상단 바가 바로 그 경기로 바뀌어요. 점은 공개한 벤이에요.</span></div>' +
       [1, 2, 3].map(function (r) {
         return '<div class="chips">' + all.filter(function (x) { return x.round === r; }).map(function (x) {
           var c = openCount(x.id);
@@ -302,6 +305,8 @@
     var base = 'rooms/bpp_' + conf.pub, up = {};
     if (act === 'copyoverlay') copy(overlayLink(), '방송 화면 주소를 복사했어요');
     if (act === 'openoverlay') window.open(overlayLink(), '_blank', 'noopener');
+    if (act === 'copybar') copy(barLink(), '상단 바 주소를 복사했어요');
+    if (act === 'openbar') window.open(barLink(), '_blank', 'noopener');
     if (act === 'openteams') window.open('../tourney/admin.html', '_blank', 'noopener');
     if (act === 'linkfound') { up[base + '/teams'] = foundKey(); pubUpdate(up); }
     if (act === 'linkcode') {
