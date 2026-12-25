@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@500;700;900&display=swap" rel="stylesheet">
+<title>해설 화면 조종</title>
+<style>
+:root { --y: #f4ff4d; --line: rgba(205, 180, 255, .45); --panel: rgba(24, 11, 62, .86); --dim: #d6c8ff; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; min-height: 100vh; color: #fff; background: #0d0626 url(assets/bg.jpg) center/cover fixed; font: 700 16px/1.5 'Noto Sans KR', sans-serif; word-break: keep-all; }
+button { font: inherit; color: inherit; cursor: pointer; border: 1px solid var(--line); background: #1b0d45; padding: 10px 16px; border-radius: 6px; touch-action: manipulation; }
+button:hover:not(:disabled) { border-color: var(--y); }
+button:disabled { opacity: .4; cursor: not-allowed; }
+:focus-visible { outline: 3px solid var(--y); outline-offset: 2px; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 18px 16px 40px; }
+header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 16px; margin-bottom: 12px; }
+h1 { font-size: 24px; font-weight: 900; margin: 0; }
+#net { font-size: 15px; color: var(--dim); }
+#net.ok { color: var(--y); } #net.bad { background: #d3172e; color: #fff; padding: 4px 12px; border-radius: 6px; }
+.main { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 14px; }
+.view { position: relative; aspect-ratio: 16 / 9; border: 1px solid var(--line); overflow: hidden; background: #05030f; }
+.view iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; pointer-events: none; }
+.move { display: grid; grid-template-rows: 1fr 2fr; gap: 12px; }
+.move button { font-size: 24px; font-weight: 900; }
+.move small { display: block; font-size: 16px; font-weight: 700; }
+#next { background: var(--y); color: #141400; border-color: var(--y); font-size: 32px; }
+#next:hover:not(:disabled) { background: #fbffa8; }
+.steps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin: 14px 0; }
+.steps button { padding: 0 0 8px; overflow: hidden; border-width: 2px; font-size: 15px; }
+.steps button.on { border-color: var(--y); background: #46279a; }
+.pic { position: relative; display: block; aspect-ratio: 16 / 9; margin-bottom: 8px; }
+.pic img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 14px 16px; margin-bottom: 12px; }
+.line { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; }
+.line label { display: flex; align-items: center; gap: 12px; flex: 1 1 260px; }
+input[type=range] { flex: 1; min-width: 80px; height: 32px; accent-color: var(--y); }
+output { width: 48px; text-align: right; font-variant-numeric: tabular-nums; }
+.sub { margin: 10px 0 0; font-size: 14px; font-weight: 500; color: var(--dim); }
+#note { max-width: 560px; margin: 16vh auto 0; text-align: center; }
+#toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--y); color: #141400; padding: 10px 20px; border-radius: 6px; max-width: 92vw; }
+@media (max-width: 720px) {
+  .main { grid-template-columns: 1fr; } .move { grid-template: none; grid-template-columns: 1fr 1.6fr; }
+  .move button { min-height: 100px; font-size: 20px; } #next { font-size: 24px; }
+  .steps { gap: 6px; } .steps button { font-size: 12px; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="note" class="panel">연결하는 중…</div>
+  <div id="app" hidden>
+    <header><h1>해설 화면 조종</h1><span id="net" role="status"></span></header>
+    <div class="main">
+      <div class="view"><iframe id="view" title="지금 화면 미리보기" tabindex="-1"></iframe></div>
+      <div class="move">
+        <button id="prev">이전<small></small></button>
+        <button id="next">다음<small></small></button>
+      </div>
+    </div>
+    <div class="steps" id="steps"></div>
+    <div class="panel">
+      <div class="line">
+        <button id="music"></button>
+        <label>음량 <input id="vol" type="range" min="0" max="100" step="1"><output id="volnum"></output></label>
+      </div>
+      <p class="sub">화면을 넘겨도 노래는 이어집니다. 이 조종 화면에서는 소리가 나지 않고 OBS에서만 나옵니다.</p>
+    </div>
+    <div class="panel">
+      <div class="line"><button id="copyobs">방송 화면 주소 복사 (OBS용)</button><button id="copyme">조종 화면 주소 복사</button></div>
+      <p class="sub">조종 화면 주소는 따로 보관해 두세요. 다른 컴퓨터에서도 그 주소로 열어야 같은 화면을 조종할 수 있습니다. 두 주소 모두 다른 사람에게 보내지 마세요.</p>
+    </div>
+  </div>
+</div>
+<div id="toast" role="status" hidden></div>
+<script src="config.js?v=1"></script>
+<script src="core.js?v=1"></script>
+<script>
+(function () {
+  var STORE = 'dbd_commentary', key = CM.key(), room, online = false, cur = null, music = {}, obs = {}, timer;
+  function $(id) { return document.getElementById(id); }
+  if (!key) try { key = localStorage.getItem(STORE); } catch (e) {}
+  if (!/^[0-9a-f]{30}$/.test(key || '')) key = null;
+  addEventListener('hashchange', function () { location.reload(); });
+
+  function toast(t) { $('toast').textContent = t; $('toast').hidden = false; clearTimeout(timer); timer = setTimeout(function () { $('toast').hidden = true; }, 2600); }
+  function save(path, v) {
+    if (!online) { toast('서버 연결이 끊겨 있어요. 잠시 뒤 다시 눌러 주세요.'); render(); return; }
+    room.child(path).set(v).catch(function () { toast('저장하지 못했어요. 인터넷 연결을 확인해 주세요.'); });
+  }
+  function go(n) { if (cur !== null && n >= 0 && n < CM.STEPS.length && n !== cur) save('step', n); }
+
+  $('steps').innerHTML = CM.STEPS.map(function (s, i) {
+    var pics = [s.page]; for (var g = 0; g < (s.guests || 0); g++) pics.push(g + 2);
+    return '<button data-n="' + i + '"><span class="pic">' + pics.map(function (p) { return '<img src="assets/' + p + '.png?v=1" alt="">'; }).join('') + '</span>' + (i + 1) + '. ' + s.name + '</button>';
+  }).join('');
+  $('steps').onclick = function (e) { var b = e.target.closest('button'); if (b) go(+b.dataset.n); };
+  $('prev').onclick = function () { go(cur - 1); };
+  $('next').onclick = function () { go(cur + 1); };
+  addEventListener('keydown', function (e) {
+    if (e.repeat || e.ctrlKey || e.altKey || e.metaKey || e.target.type === 'range') return;
+    if (e.key === 'ArrowLeft') { e.preventDefault(); go(cur - 1); }
+    if (e.key === 'ArrowRight') { e.preventDefault(); go(cur + 1); }
+  });
+  $('music').onclick = function () { save('music/off', !music.off); };
+  $('vol').oninput = function () { $('volnum').textContent = this.value + '%'; save('music/vol', +this.value); };
+  // 음량을 맞춘 뒤 바로 ←, → 키로 화면을 넘길 수 있게 함
+  $('vol').onpointerup = function () { this.blur(); };
+
+  function url(page) { return new URL(page, location.href).href.split('#')[0] + '#k=' + key; }
+  function copy(t, done) {
+    function old() {
+      var a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select();
+      var ok = document.execCommand('copy'); a.remove();
+      if (ok) toast(done); else prompt('아래 주소를 복사해 주세요.', t);
+    }
+    if (navigator.clipboard) navigator.clipboard.writeText(t).then(function () { toast(done); }, old); else old();
+  }
+  $('copyobs').onclick = function () { copy(url('./'), '방송 화면 주소를 복사했어요. OBS 브라우저 소스에 넣어 주세요.'); };
+  $('copyme').onclick = function () { copy(url('control.html'), '조종 화면 주소를 복사했어요.'); };
+
+  function render() {
+    var all = Object.keys(obs).map(function (k) { return obs[k]; }), air = all.filter(function (o) { return o.air; });
+    var n = $('net');
+    n.className = !online ? 'bad' : air.length ? 'ok' : '';
+    n.textContent = !online ? '서버 연결이 끊겼어요'
+      : air.some(function (o) { return o.err; }) ? 'OBS 방송 중, 노래를 재생하지 못했어요'
+      : air.length > 1 ? 'OBS 화면이 ' + air.length + '개 켜져 있어요. 노래가 겹칠 수 있어요'
+      : air.length ? 'OBS 방송 중, 노래 ' + (air[0].play ? '재생 중' : '멈춤')
+      : all.length ? 'OBS 연결됨, 지금은 다른 장면' : 'OBS 화면이 아직 연결되지 않았어요';
+    if (cur === null) return;
+    [].forEach.call($('steps').children, function (b, i) { b.classList.toggle('on', i === cur); b.setAttribute('aria-pressed', i === cur); });
+    [['prev', cur - 1], ['next', cur + 1]].forEach(function (x) {
+      var s = CM.STEPS[x[1]]; $(x[0]).disabled = !s;
+      $(x[0]).querySelector('small').textContent = s ? s.name : x[0] === 'prev' ? '첫 화면입니다' : '마지막 화면입니다';
+    });
+    $('music').textContent = music.off ? '노래 켜기' : '노래 끄기';
+    $('vol').value = CM.vol(music); $('volnum').textContent = CM.vol(music) + '%';
+  }
+
+  function first() {
+    $('note').innerHTML = '<p>해설 화면을 처음 쓰는 거라면 아래 버튼을 눌러 주세요.</p><button id="make">해설 화면 만들기</button><p class="sub">이미 만들었다면 보관해 둔 조종 화면 주소로 열어 주세요.</p>';
+    $('make').onclick = function () {
+      var a = new Uint8Array(15); crypto.getRandomValues(a);
+      key = [].map.call(a, function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+      open();
+    };
+  }
+  function open() {
+    try { localStorage.setItem(STORE, key); } catch (e) {}
+    if (location.hash !== '#k=' + key) history.replaceState(null, '', '#k=' + key);
+    room = db.ref('rooms/cmt_' + key);
+    function err() { $('note').hidden = false; $('note').textContent = '서버에서 읽지 못했어요. 새로고침해 주세요.'; }
+    db.ref('.info/connected').on('value', function (s) { online = !!s.val(); render(); });
+    room.child('music').on('value', function (s) { music = s.val() || {}; render(); }, err);
+    room.child('obs').on('value', function (s) { obs = s.val() || {}; render(); }, err);
+    room.child('step').on('value', function (s) {
+      cur = CM.step(s.val());
+      if ($('app').hidden) { $('note').hidden = true; $('app').hidden = false; $('view').src = './?preview=1#k=' + key; }
+      render();
+    }, err);
+  }
+  var db;
+  CM.connect().then(function (d) { db = d; if (key) open(); else first(); })
+    .catch(function () { $('note').textContent = '서버에 연결하지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.'; });
+})();
+</script>
+</body>
+</html>

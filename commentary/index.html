@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1920">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>해설 화면</title>
+<style>
+html, body { margin: 0; overflow: hidden; background: #05030f; }
+#stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; transform-origin: 0 0; }
+#stage img { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+/* 화면이 바뀌는 시간은 .8s, 해설 두 명이 나타나는 시간은 .9s */
+.over { opacity: 0; transition: opacity .8s ease-in-out; }
+.guest { opacity: 0; transform: translateY(40px); transition: opacity .9s ease-out, transform .9s cubic-bezier(.2, .8, .3, 1); }
+.over.on, .guest.on { opacity: 1; transform: none; }
+.now { transition: none; }
+.later { transition: opacity 0s .8s; }
+#msg { position: absolute; left: 0; right: 0; bottom: 40px; text-align: center; color: #fff; font: 700 30px/1.5 sans-serif; text-shadow: 0 2px 8px #000; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <!-- 아래에서 위로 쌓인 순서. 다음 그림은 앞 그림 위에 덮이고, 이전으로 가면 걷힘 -->
+  <img src="assets/1.png?v=1" alt="">
+  <img class="guest" src="assets/2.png?v=1" alt="">
+  <img class="guest" src="assets/3.png?v=1" alt="">
+  <img class="over" data-page="4" src="assets/4.png?v=1" alt="">
+  <img class="over" data-page="5" src="assets/5.png?v=1" alt="">
+  <div id="msg"></div>
+</div>
+<script src="config.js?v=1"></script>
+<script src="core.js?v=1"></script>
+<script>
+(function () {
+  var stage = document.getElementById('stage'), msg = document.getElementById('msg');
+  var guests = [].slice.call(document.querySelectorAll('.guest')), overs = [].slice.call(document.querySelectorAll('.over'));
+  var key = CM.key(), preview = /[?&]preview=1/.test(location.search);   // preview: 조종 화면 안의 미리보기. 소리 없음
+  var obs = !preview && !!window.obsstudio;
+  addEventListener('hashchange', function () { location.reload(); });
+
+  // OBS 는 소스 크기가 1920x1080 이라 맞출 필요가 없음. 창 크기가 0 으로 올 때도 화면이 사라지지 않게 원래 크기로 둠
+  function scale() {
+    var k = obs || !innerWidth || !innerHeight ? 1 : Math.min(innerWidth / 1920, innerHeight / 1080);
+    stage.style.transform = k === 1 ? '' : 'translate(' + (innerWidth - 1920 * k) / 2 + 'px,' + (innerHeight - 1080 * k) / 2 + 'px) scale(' + k + ')';
+  }
+  addEventListener('resize', scale); scale();
+
+  // ---------- 그림 ----------
+  var shown = null;
+  function set(el, on, how) {
+    el.classList.remove('now', 'later');
+    if (how) el.classList.add(how);
+    el.classList.toggle('on', on);
+    if (how === 'now') { void el.offsetWidth; el.classList.remove('now'); }
+  }
+  function show(n, instant) {
+    if (n === shown) return;
+    var s = CM.STEPS[n], from = shown === null ? s.page : CM.STEPS[shown].page, top = Math.max(from, s.page);
+    // 1번이 4, 5번에 덮여 있을 때는 두 사람을 미리 제자리에 놓고 걷어냄
+    if (s.page === 1) guests.forEach(function (g, i) { set(g, i < s.guests, instant || from !== 1 ? 'now' : ''); });
+    // 건너뛸 때 중간 그림이 비치지 않게, 맨 위 그림만 서서히 바꿈
+    overs.forEach(function (o) {
+      var p = +o.dataset.page, on = p <= s.page;
+      if (on !== o.classList.contains('on')) set(o, on, instant ? 'now' : p === top ? '' : on ? 'later' : 'now');
+    });
+    shown = n;
+  }
+
+  // ---------- 노래 ----------
+  // 그림과 따로 재생하므로 화면을 넘겨도 끊기지 않음. 장면이 방송에 나가면 처음부터, 다른 장면으로 가면 서서히 꺼짐
+  var song = new Audio(), level = 0, last = performance.now(), air = !obs, retry = 0, rewind = false, music = null, bad = false;
+  song.loop = true; song.preload = 'auto';
+  function tick() {
+    var now = performance.now(), d = (now - last) / 800, want = !!music && !music.off && air && !preview;
+    last = now;
+    if (want && song.src) {
+      if (rewind) { rewind = false; level = 0; song.currentTime = 0; }
+      if (song.paused && now > retry) {
+        retry = now + 2000;
+        song.play().then(function () { bad = false; if (!obs) msg.textContent = ''; }, function (e) {
+          if (e.name === 'NotAllowedError') { if (!obs) msg.textContent = '화면을 한 번 클릭하면 노래가 나와요 (OBS에서는 자동으로 나옵니다)'; }
+          else if (e.name !== 'AbortError') bad = true;
+        });
+      }
+    }
+    level = Math.max(0, Math.min(1, level + (want ? (song.paused ? 0 : d) : -d)));
+    song.volume = level * CM.vol(music) / 100;
+    if (!want && !level && !song.paused) song.pause();
+    report();
+  }
+  if (!preview) {
+    // 파일을 통째로 받아 두어 방송 중 인터넷이 흔들려도 끊기지 않게 함
+    fetch('assets/song.mp3?v=1').then(function (r) { if (!r.ok) throw 0; return r.blob(); })
+      .then(function (b) { song.src = URL.createObjectURL(b); }, function () { song.src = 'assets/song.mp3?v=1'; });
+    addEventListener('pointerdown', function () { retry = 0; tick(); });
+    setInterval(tick, 50);
+  }
+  if (obs) {
+    var active;
+    var check = function () {
+      var on = active === undefined ? !document.hidden : active;
+      if (on && !air) rewind = true;
+      air = on;
+    };
+    addEventListener('obsSourceActiveChanged', function (e) { active = !!(e.detail && e.detail.active); check(); });
+    document.addEventListener('visibilitychange', check);
+    check();
+  }
+
+  // ---------- 서버 ----------
+  var me = null, told = '';
+  function report() {
+    if (!me) return;
+    var v = { air: air, play: !song.paused, err: bad }, s = JSON.stringify(v);
+    if (s !== told) { told = s; me.set(v).catch(function () {}); }
+  }
+  // 새로고침해도 1번 그림이 잠깐 비치지 않게 마지막 단계를 기억함
+  var STORE = 'dbd_commentary_step_' + key;
+  function remember(n) { try { localStorage.setItem(STORE, n); } catch (e) {} }
+  var saved = 0;
+  try { saved = localStorage.getItem(STORE); } catch (e) {}
+  show(CM.step(saved), true);
+
+  if (!key) { msg.textContent = '주소가 올바르지 않아요. 조종 화면에서 [방송 화면 주소 복사]를 눌러 다시 넣어 주세요.'; return; }
+  function open() {
+    CM.connect().then(function (db) {
+      var room = db.ref('rooms/cmt_' + key), first = true;
+      function err() { msg.textContent = '서버에서 읽지 못했어요.'; }
+      room.child('step').on('value', function (s) { var n = CM.step(s.val()); show(n, first); first = false; remember(n); }, err);
+      room.child('music').on('value', function (s) { music = s.val() || {}; }, err);
+      if (obs) db.ref('.info/connected').on('value', function (s) {
+        me = null;
+        if (!s.val()) return;
+        var r = room.child('obs').push();
+        r.onDisconnect().remove().then(function () { me = r; told = ''; report(); }, function () {});
+      });
+    }).catch(function () { setTimeout(function () { location.reload(); }, 5000); });
+  }
+  open();
+})();
+</script>
+</body>
+</html>
