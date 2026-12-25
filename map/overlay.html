@@ -7,7 +7,7 @@
 <title>맵 룰렛 방송 화면</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:ital,wght@0,800;0,900;1,800;1,900&family=Noto+Sans+KR:wght@800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 <style>
 body { width: 1920px; height: 1080px; overflow: hidden; position: relative; background: #0d0626 url(assets/bg.jpg) 0 0 / 1920px 1080px; }
 #bg { position: absolute; inset: 0; width: 1920px; height: 1080px; object-fit: cover; }
@@ -34,11 +34,12 @@ body { width: 1920px; height: 1080px; overflow: hidden; position: relative; back
 .slot { position: absolute; top: 47px; width: 245px; height: 164px; background: #15131f; overflow: hidden; box-shadow: 0 0 8px rgba(10, 4, 30, .7); }
 #b_s { left: 88px; }
 #b_k { left: 389px; }
-.slot > div { position: absolute; inset: 0; transition: opacity .4s; }
+.slot > div { position: absolute; inset: 0; }
+.slot .th { background-image: url(assets/themes.webp); background-size: 600% 400%; }
 .slot > div::before { content: ''; position: absolute; z-index: 1; inset: 0; background: rgba(176, 14, 40, .62); }
 .slot .lb { z-index: 2; }
 .slot .lb .t { font-size: 23px; }
-.slot .lb .m { font-size: 17px; margin-top: 4px; }
+.slot .lb .m { font-size: 19px; margin-top: 4px; }
 /* OBS 는 body 배경색을 투명하게 바꾸므로, 그림이 하나도 안 떠도 검게 보이지 않게 따로 깔아 둠 */
 #back { position: absolute; inset: 0; background: linear-gradient(160deg, #3a1d86, #1a0b4a 55%, #4b2391); }
 /* 4초 안에 준비되지 않으면 무엇이 안 되는지 표시. 준비되면 지움 */
@@ -64,15 +65,14 @@ body { width: 1920px; height: 1080px; overflow: hidden; position: relative; back
 </script>
 <video id="bg" src="assets/bg_loop.mp4" poster="assets/bg.jpg" autoplay muted loop playsinline></video>
 <div id="app"></div>
-<script src="config.js?v=5"></script>
-<script src="data.js?v=5"></script>
-<script src="core.js?v=5"></script>
-<script src="music.js?v=5"></script>
+<script src="config.js?v=6"></script>
+<script src="data.js?v=6"></script>
+<script src="core.js?v=6"></script>
+<script src="music.js?v=6"></script>
 <script>
 (function () {
   var N = 46;            // 멈출 때까지 지나가는 맵 수
   var IDLE = 0.3;        // 대기 중 1초에 지나가는 맵 수
-  var BAN_MS = 3000;     // 벤된 테마의 맵 그림이 바뀌는 간격
   var CARDS = 7, HALF = 3;
   var app = document.getElementById('app'), key = MR.param(location.hash, 'p'), mute = /[#&]mute=1/.test(location.hash);
   var raw = null, bp = null, bpKey = null, bpRef = null, hold = 0, holdTimer;   // 룰렛 방, 벤픽 방송 값, 벤픽 반영을 미루는 시각
@@ -200,32 +200,20 @@ body { width: 1920px; height: 1080px; overflow: hidden; position: relative; back
     });
   }
 
-  // 벤된 테마. 테마에 속한 맵이 차례로 바뀌며 모두 나옴
-  var slots = { s: { th: null }, k: { th: null } };
+  // 벤된 테마. 벤픽과 같은 대표 사진 하나와 '맵 n개'를 고정으로 보여 줌
+  var shown = {};
   function bans(m) {
     var b = MR.bansOf(room, m);
     ['s', 'k'].forEach(function (x) {
-      var o = slots[x];
-      if (o.th === b[x] && o.other === b[x === 's' ? 'k' : 's']) return;
-      o.th = b[x]; o.other = b[x === 's' ? 'k' : 's'];
-      o.maps = MR.MAPS.filter(function (y) { return y.theme === o.th; });
-      // 두 팀이 같은 테마를 벤하면 서로 다른 맵부터 보여 줌
-      o.i = x === 'k' && o.th === o.other ? 1 : 0;
-      $('b_' + x).innerHTML = '';
-      if (o.maps.length) put(x);
+      if (shown[x] === b[x]) return;
+      shown[x] = b[x];
+      var t = MR.THEME[b[x]], i = MR.THEMES.map(function (y) { return y[0]; }).indexOf(b[x]);
+      // assets/themes.webp: 가로 6칸, 세로 4칸. 칸 순서 = data.js 의 테마 순서
+      $('b_' + x).innerHTML = t ? '<div><span class="spr th" style="background-position:' + (i % 6) * 20 + '% ' + Math.floor(i / 6) / 3 * 100 + '%"></span>' +
+        '<div class="lb"><span class="t">' + MR.esc(t.name) + '</span><span class="m">맵 ' + t.count + '개</span></div></div>' : '';
+      fit($('b_' + x));
     });
   }
-  function put(x) {
-    var o = slots[x], box = $('b_' + x), old = box.lastChild, el = document.createElement('div');
-    el.innerHTML = tile(o.maps[o.i % o.maps.length]);
-    if (old) el.style.opacity = 0;
-    box.appendChild(el); fit(el);
-    if (old) { el.offsetWidth; el.style.opacity = 1; setTimeout(function () { if (old.parentNode) old.remove(); }, 800); }
-  }
-  setInterval(function () {
-    if (!cards.length) return;
-    ['s', 'k'].forEach(function (x) { var o = slots[x]; if (o.maps && o.maps.length > 1) { o.i++; put(x); } });
-  }, BAN_MS);
   function refit() { fit(app); }
   if (document.fonts) { document.fonts.ready.then(refit); if (document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', refit); }
 
