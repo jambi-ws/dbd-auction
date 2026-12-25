@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>OBS 점검 화면</title>
+</head>
+<body style="margin:0">
+<!-- 다른 파일 없이 이 파일 하나만으로 보이는 점검 화면. OBS 가 페이지를 그릴 수 있으면 노란 글자가 반드시 보임 -->
+<div style="position:absolute;left:0;top:0;width:1920px;height:1080px;overflow:hidden;background:#4b23a0;color:#fff;font:700 32px/1.45 sans-serif">
+  <div style="position:absolute;left:50px;top:30px;font-size:64px;color:#f4ff4d">이 글자가 보이면 OBS 화면은 정상이에요</div>
+  <div style="position:absolute;left:50px;top:130px;font-size:28px">아래에 빨간 줄이 있으면 이 화면을 캡처해서 보내 주세요. <span id="tick"></span></div>
+  <div id="list" style="position:absolute;left:50px;top:190px;width:1180px"></div>
+  <div style="position:absolute;left:1270px;top:190px;width:600px">배경 영상<br><video id="v" muted loop playsinline style="width:600px;height:338px;background:#000"></video><br>맵 그림<br><img id="i" alt="" style="width:600px;height:auto"></div>
+</div>
+<script>
+(function () {
+  var rows = {}, t0 = Date.now(), key = (location.hash.match(/[#&]p=([0-9a-f]{30})(?:&|$)/) || [])[1];
+  function put(id, name, state, more) { rows[id] = [name, state, more || '']; draw(); }
+  function draw() {
+    var box = document.getElementById('list');
+    box.innerHTML = '';
+    Object.keys(rows).forEach(function (k) {
+      var r = rows[k], d = document.createElement('div');
+      d.textContent = (r[1] === 1 ? '✓ ' : r[1] === 0 ? '✕ ' : '… ') + r[0] + (r[2] ? ': ' + r[2] : '');
+      if (r[1] === 0) d.style.cssText = 'background:#d90000;padding:0 12px';
+      box.appendChild(d);
+    });
+  }
+  window.addEventListener('error', function (e) { if (e.message) put('err', '스크립트 오류', 0, e.message); });
+  var chrome = (navigator.userAgent.match(/Chrome\/(\d+)/) || [])[1], obs = window.obsstudio;
+  put('app', 'OBS', obs ? 1 : 2, obs ? '브라우저 플러그인 ' + (obs.pluginVersion || '버전 모름') + ', 크롬 ' + chrome : 'OBS가 아닌 일반 브라우저, 크롬 ' + chrome);
+  function size() { put('size', '화면 크기', innerWidth === 1920 && innerHeight === 1080 ? 1 : 0, innerWidth + ' x ' + innerHeight + ' (1920 x 1080 이어야 함)'); }
+  size(); window.addEventListener('resize', size);
+  put('key', '룰렛 주소', key ? 1 : 0, key ? '올바름' : '주소 뒤에 #p= 값이 없음');
+  try {
+    var g = document.createElement('canvas').getContext('webgl'), x = g && g.getExtension('WEBGL_debug_renderer_info');
+    put('gpu', '그래픽', 2, g ? String(x ? g.getParameter(x.UNMASKED_RENDERER_WEBGL) : '확인 안 됨').slice(0, 60) : '가속 꺼짐');
+  } catch (e) { put('gpu', '그래픽', 2, '확인 안 됨'); }
+
+  var img = document.getElementById('i');
+  put('img', '맵 그림', 2, '불러오는 중');
+  img.onload = function () { put('img', '맵 그림', 1); };
+  img.onerror = function () { put('img', '맵 그림', 0, '못 불러옴'); };
+  img.src = 'assets/maps.webp?v=4';
+  var v = document.getElementById('v'), vt = 0;
+  put('vid', '배경 영상', 2, '불러오는 중');
+  v.onerror = function () { put('vid', '배경 영상', 0, '재생 못 함 ' + (v.error ? v.error.code + ' ' + v.error.message : '')); };
+  v.ontimeupdate = function () { if (v.currentTime > .3 && !vt) { vt = 1; put('vid', '배경 영상', 1); } };
+  v.src = 'assets/bg_loop.mp4?v=4';
+  var pl = v.play(); if (pl) pl.catch(function (e) { put('vid', '배경 영상', 0, e.message); });
+
+  function script(id, name, src, next) {
+    put(id, name, 2, '불러오는 중');
+    var s = document.createElement('script');
+    s.src = src;
+    s.onload = function () { put(id, name, 1); if (next) next(); };
+    s.onerror = function () { put(id, name, 0, '못 불러옴'); };
+    document.head.appendChild(s);
+  }
+  script('js', '룰렛 파일', 'config.js?v=4', function () {
+    var base = 'https://www.gstatic.com/firebasejs/10.12.2/';
+    script('fb1', '서버 연결 프로그램 1', base + 'firebase-app-compat.js', function () {
+      script('fb2', '서버 연결 프로그램 2', base + 'firebase-database-compat.js', function () {
+        put('db', '룰렛 서버', 2, '연결 중');
+        firebase.initializeApp(window.FIREBASE_CONFIG);
+        firebase.database().ref('rooms/mpp_' + (key || 'check')).once('value').then(function (s) {
+          put('db', '룰렛 서버', key && !s.val() ? 0 : 1, key && !s.val() ? '연결됐지만 이 주소의 룰렛이 없음' : '연결됨');
+        }, function (e) { put('db', '룰렛 서버', 0, e.message); });
+      });
+    });
+  });
+  setTimeout(function () { Object.keys(rows).forEach(function (k) { if (rows[k][1] === 2 && /중$/.test(rows[k][2])) put(k, rows[k][0], 0, '15초가 지나도 응답 없음'); }); }, 15000);
+  setInterval(function () { document.getElementById('tick').textContent = '점검 ' + Math.floor((Date.now() - t0) / 1000) + '초째'; }, 500);
+})();
+</script>
+</body>
+</html>

@@ -7,7 +7,7 @@
 <title>맵 룰렛 방송 화면</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:ital,wght@0,800;0,900;1,800;1,900&family=Noto+Sans+KR:wght@800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 <style>
 body { width: 1920px; height: 1080px; overflow: hidden; position: relative; background: #0d0626 url(assets/bg.jpg) 0 0 / 1920px 1080px; }
 #bg { position: absolute; inset: 0; width: 1920px; height: 1080px; object-fit: cover; }
@@ -39,16 +39,35 @@ body { width: 1920px; height: 1080px; overflow: hidden; position: relative; back
 .slot .lb { z-index: 2; }
 .slot .lb .t { font-size: 23px; }
 .slot .lb .m { font-size: 17px; margin-top: 4px; }
+/* OBS 는 body 배경색을 투명하게 바꾸므로, 그림이 하나도 안 떠도 검게 보이지 않게 따로 깔아 둠 */
+#back { position: absolute; inset: 0; background: linear-gradient(160deg, #3a1d86, #1a0b4a 55%, #4b2391); }
+/* 4초 안에 준비되지 않으면 무엇이 안 되는지 표시. 준비되면 지움 */
+#boot { position: absolute; z-index: 9; left: 0; right: 0; top: 430px; text-align: center; font-size: 40px; line-height: 1.6; color: #fff; text-shadow: 0 2px 8px #000; opacity: 0; animation: boot 0s 4s forwards; }
+#boot small { display: block; font-size: 26px; color: #f4ff4d; }
+@keyframes boot { to { opacity: 1; } }
 #msg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 34px; text-align: center; line-height: 1.6; }
 </style>
 </head>
 <body>
+<div id="back"></div>
+<div id="boot">맵 룰렛을 불러오는 중이에요<small id="why">서버 연결을 기다리는 중</small></div>
+<script>
+// 다른 파일보다 먼저 실행. 못 불러온 파일이나 오류를 화면에 적음
+(function () {
+  var list = [];
+  window.addEventListener('error', function (e) {
+    var t = e.target, u = t && t !== window && (t.src || t.href), m = u ? '못 불러온 파일: ' + u.split('?')[0].split('/').pop() : '오류: ' + e.message;
+    if (list.indexOf(m) < 0) list.push(m);
+    var w = document.getElementById('why'); if (w) w.textContent = list.join(' / ');
+  }, true);
+})();
+</script>
 <video id="bg" src="assets/bg_loop.mp4" poster="assets/bg.jpg" autoplay muted loop playsinline></video>
 <div id="app"></div>
-<script src="config.js?v=3"></script>
-<script src="data.js?v=3"></script>
-<script src="core.js?v=3"></script>
-<script src="music.js?v=3"></script>
+<script src="config.js?v=4"></script>
+<script src="data.js?v=4"></script>
+<script src="core.js?v=4"></script>
+<script src="music.js?v=4"></script>
 <script>
 (function () {
   var N = 46;            // 멈출 때까지 지나가는 맵 수
@@ -60,7 +79,8 @@ body { width: 1920px; height: 1080px; overflow: hidden; position: relative; back
   // 릴: seq[i] = i번째 카드의 맵, pos = 가운데에 온 카드 번호(소수), mode = 'idle' | 'spin' | 'done'
   var seq = {}, pos = 0, mode = 'idle', spin = null, last = 0, near = 0;
   function $(id) { return document.getElementById(id); }
-  function fail(t) { app.innerHTML = '<div id="msg">' + t + '</div>'; cards = []; }
+  function booted() { var b = $('boot'); if (b) b.remove(); }
+  function fail(t) { booted(); app.innerHTML = '<div id="msg">' + t + '</div>'; cards = []; }
   window.addEventListener('hashchange', function () { location.reload(); });
   if (!key) return fail('방송 화면 주소가 올바르지 않아요.<br>관리자 화면에서 [OBS 주소 복사]를 다시 눌러 주세요.');
 
@@ -77,6 +97,7 @@ body { width: 1920px; height: 1080px; overflow: hidden; position: relative; back
   }).catch(function () { app.style.visibility = ''; fail('서버에 연결하지 못했어요. 새로고침해 주세요.'); });
 
   function update(next) {
+    booted();
     var prev = room;
     room = next;
     if (music) music(room.music);
