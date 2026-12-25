@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:ital,wght@0,600;0,800;0,900;1,600;1,800;1,900&family=Noto+Sans+KR:wght@600;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 <title>대회 점수표 관리자</title>
 <style>
 body { min-height: 100vh; background: #0d0626 url(assets/bg.jpg) center/cover fixed; }
@@ -84,8 +84,8 @@ a { color: var(--y2); }
 <body>
 <div class="wrap" id="app"><div class="glass center">불러오는 중…</div></div>
 <input type="file" id="file" accept="image/*" hidden>
-<script src="config.js?v=5"></script>
-<script src="core.js?v=5"></script>
+<script src="config.js?v=6"></script>
+<script src="core.js?v=6"></script>
 <script>
 (function () {
   var STORE = 'dbd_tourney_admin', TEAMINFO = 'dbd_teaminfo';   // TEAMINFO 는 벤픽 관리자가 읽는 이름이라 바꾸면 안 됨
@@ -171,16 +171,17 @@ a { color: var(--y2); }
           '<td class="tot" id="tot_' + t + '"></td></tr>';
       }).join('') + '</tbody></table></div>' +
       '<div class="sub">4명 전원 처치 보너스 +2점은 처치 점수에 들어가 있어요. 추가 점수는 감점이나 보정이 필요할 때만 쓰고, 방송 화면에는 TOTAL에만 더해져요.</div>' +
-      '<div class="line" style="margin-top:10px"><button class="btn" id="reset" data-act="reset"></button></div></div>' +
+      '<div class="line" style="margin-top:10px"><button class="btn" id="off_score" data-act="toggle" data-v="score"></button><button class="btn" id="reset" data-act="reset"></button></div></div>' +
 
       '<div class="glass box"><h2>우승 화면</h2><div id="who"></div><div class="line" id="champ"></div>' +
       '<div class="line" style="margin-top:14px"><button class="btn big" id="reveal" data-act="reveal"></button><button class="btn" id="unreveal" data-act="unreveal">공개 취소 (대기 화면으로)</button></div>' +
+      '<div class="line" style="margin-top:10px"><button class="btn" id="off_total" data-act="toggle" data-v="total"></button><button class="btn" id="off_champ" data-act="toggle" data-v="champ"></button></div>' +
       '<div class="sub" id="revealnote" style="margin-top:8px"></div></div>' +
 
       '<div class="glass box"><h2>방송 화면 (OBS)</h2><div class="line">' +
       '<button class="btn" data-act="copy" data-v="score">점수표 주소 복사</button><button class="btn" data-act="view" data-v="score">점수표 열기</button>' +
       '<button class="btn" data-act="copy" data-v="champion">우승 화면 주소 복사</button><button class="btn" data-act="view" data-v="champion">우승 화면 열기</button></div>' +
-      '<div class="sub" style="margin-top:8px">OBS 브라우저 소스에 넣고 너비 1920, 높이 1080으로 맞춰 주세요. 우승 팀은 위에서 [우승 팀 공개]를 눌러야 나와요. 영상 소리를 방송에 넣으려면 우승 화면 소스에서 [OBS를 통해 오디오 제어]를 켜 주세요.</div></div>' +
+      '<div class="sub" style="margin-top:8px">OBS 브라우저 소스에 넣고 너비 1920, 높이 1080으로 맞춰 주세요. 우승 팀은 위에서 [우승 팀 공개]를 눌러야 나와요. 노래가 방송에 나가려면 점수표와 우승 화면 소스에서 [OBS를 통해 오디오 제어]를 켜 주세요. 일반 브라우저로 열면 화면을 한 번 눌러야 소리가 나요.</div></div>' +
 
       '<div class="glass box"><h2>팀 정보</h2><div class="sub">사진 칸을 누르면 파일을 고를 수 있어요. 디스코드에서 프사를 복사한 뒤 이름 칸을 누르고 Ctrl+V를 해도 들어가요. 우승 화면에는 왼쪽 위, 오른쪽 위, 왼쪽 아래, 오른쪽 아래 순서로 나와요.</div>' +
       '<div class="line" style="margin:12px 0"><input id="auclink" autocomplete="off" style="flex:1;min-width:220px;width:auto" placeholder="경매 관리자 주소를 붙여넣으면 경매 때 쓴 사진과 이름을 가져올 수 있어요" aria-label="경매 관리자 주소"><button class="btn" data-act="auction">경매에서 불러오기</button></div>' +
@@ -238,6 +239,11 @@ a { color: var(--y2); }
     $('unreveal').hidden = !score.reveal;
     $('revealnote').textContent = score.reveal ? '공개됐어요. OBS에서 다른 장면으로 갔다가 돌아와도 영상부터 다시 나와요.'
       : 'OBS에 우승 화면을 띄운 뒤 누르세요. 영상이 나오고 우승 팀 화면으로 이어져요. 누르기 전에는 영상 첫 장면에서 멈춰 있어요.';
+    [['total', '트로피에 TOTAL 점수 표시'], ['champ', '우승 노래'], ['score', '점수표 노래']].forEach(function (o) {
+      var on = TN.isOn(score, o[0]), b = $('off_' + o[0]);
+      b.textContent = o[1] + ': ' + (on ? '켜짐' : '꺼짐');
+      b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);
+    });
     $('reset').textContent = armed === 'reset' ? '한 번 더 누르면 점수가 모두 0이 돼요' : '점수 초기화';
     $('reset').classList.toggle('arm', armed === 'reset');
   }
@@ -378,7 +384,8 @@ a { color: var(--y2); }
     if (act === 'addplus') bumpAdd(d.t, 1);
     if (act === 'addminus') bumpAdd(d.t, -1);
     if (act === 'champ' && ready()) db.ref('rooms/tsp_' + pub + '/champ').set(d.v).catch(failed);
-    if (act === 'reset') twice('reset', was, function () { if (ready()) db.ref('rooms/tsp_' + pub).set({ champ: 'auto' }).catch(failed); });
+    if (act === 'reset') twice('reset', was, function () { if (ready()) db.ref('rooms/tsp_' + pub).update({ games: null, scores: null, reveal: null, champ: 'auto' }).catch(failed); });
+    if (act === 'toggle' && ready()) db.ref('rooms/tsp_' + pub + '/off/' + d.v).set(TN.isOn(score, d.v) ? true : null).catch(failed);
     if (act === 'reveal' && ready()) db.ref('rooms/tsp_' + pub + '/reveal').set(firebase.database.ServerValue.TIMESTAMP).catch(failed);
     if (act === 'unreveal' && ready()) db.ref('rooms/tsp_' + pub + '/reveal').remove().catch(failed);
     if (act === 'photo') { target = { t: d.t, m: d.m }; file.click(); }

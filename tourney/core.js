@@ -2,7 +2,9 @@
 //
 // 저장 구조
 //   rooms/tsa_<조작용 키>  : { pub, team }     관리자 화면만 아는 주소
-//   rooms/tsp_<점수 키>    : { games: { R1M1..R3M4: { gen, esc, hook, kill } }, scores: { t0..t3: { add } }, champ: 'auto' | 't0'..'t3', reveal: 우승 공개를 누른 시각 }
+//   rooms/tsp_<점수 키>    : { games: { R1M1..R3M4: { gen, esc, hook, kill } }, scores: { t0..t3: { add } }, champ: 'auto' | 't0'..'t3', reveal: 우승 공개를 누른 시각,
+//                                off: { total, champ, score } }
+//     off 에 true 로 적힌 것만 꺼짐: total 트로피의 점수, champ 우승 노래, score 점수표 노래
 //     games 의 숫자는 점수가 아니라 개수. add 는 추가 점수(감점은 음수)
 //   rooms/tmi_<팀 정보 키> : { teams: { t0..t3: { name, members: { m0..m3: { name, img } } } }, matches: { R1M1..R3M4: { k, s } } }
 //     matches(대진)는 벤픽 관리자가 쓰고 여기서는 읽기만 함. k = 살인마 팀, s = 생존자 팀
@@ -104,6 +106,55 @@
     }
     run(); addEventListener('resize', run);
   }
+  function isOn(score, k) { return !(score && score.off && score.off[k]); }
+
+  // 방송에 나가는 동안만 소리를 내기 위해, 이 소스가 지금 방송 중인지 알려 줌. OBS가 아니면 항상 켜진 것으로 봄
+  function onAir(cb) {
+    var active, last;
+    function check() {
+      var on = !window.obsstudio || (active === undefined ? !document.hidden : active);
+      if (on !== last) { last = on; cb(on); }
+    }
+    addEventListener('obsSourceActiveChanged', function (e) { active = !!(e.detail && e.detail.active); check(); });
+    document.addEventListener('visibilitychange', check);
+    check();
+  }
+
+  // 노래 재생기. 파일을 미리 통째로 받아 두어 바로 재생되게 함
+  function music(src, vol, loop) {
+    var a = new Audio(), want = false, timer = 0;
+    a.loop = !!loop; a.preload = 'auto';
+    var ready = fetch(src).then(function (r) { if (!r.ok) throw 0; return r.blob(); })
+      .then(function (b) { a.src = URL.createObjectURL(b); }).catch(function () { a.src = src; });
+    function fade(to, ms, done) {
+      clearInterval(timer);
+      var from = a.volume, t0 = performance.now();
+      timer = setInterval(function () {
+        var k = Math.min(1, (performance.now() - t0) / ms);
+        a.volume = from + (to - from) * k;
+        if (k === 1) { clearInterval(timer); if (done) done(); }
+      }, 40);
+    }
+    function go() { var p = a.play(); if (p) p.catch(function () {}); }
+    // 일반 브라우저는 화면을 한 번 눌러야 소리를 허용함. OBS 에서는 바로 나옴
+    addEventListener('pointerdown', function () { if (want && a.paused && !a.ended) go(); });
+    return {
+      ready: ready,
+      play: function (at, ms) {
+        want = true;
+        ready.then(function () {
+          if (!want) return;
+          clearInterval(timer);
+          a.currentTime = at; a.volume = ms ? 0 : vol;
+          go();
+          if (ms) fade(vol, ms);
+        });
+      },
+      stop: function (ms) { want = false; if (ms && !a.paused) fade(0, ms, function () { a.pause(); }); else { clearInterval(timer); a.pause(); } },
+      time: function () { return a.paused ? null : a.currentTime; }
+    };
+  }
+
   function load(src) {
     return new Promise(function (ok, no) {
       var s = document.createElement('script');
@@ -121,5 +172,5 @@
   root.TN = { TEAMS: TEAMS, MEMBERS: MEMBERS, DEFAULT_NAMES: DEFAULT_NAMES, FIELDS: FIELDS, matches: matches, game: game, count: count, points: points,
     sidePoints: sidePoints, blocked: blocked, clampAdd: clampAdd, add: add, val: val, total: total,
     leaders: leaders, champion: champion, name: name, image: image, esc: esc, secret: secret, hashParam: hashParam, fit: fit,
-    scaleStage: scaleStage, connect: connect };
+    scaleStage: scaleStage, isOn: isOn, onAir: onAir, music: music, connect: connect };
 })(typeof window === 'undefined' ? globalThis : window);

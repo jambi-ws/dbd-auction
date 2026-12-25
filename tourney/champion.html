@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@1,900&family=Noto+Sans+KR:wght@900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 <title>우승 화면</title>
 <style>
 /* 아래부터: 움직이는 배경(#loop), 우승 이미지(#art, 사용자 디자인), 공개 영상(#film), 꽃가루(#fx), 사진(#app) */
@@ -23,6 +23,10 @@
 .ph .nm { position: absolute; left: 14px; right: 12px; bottom: 9px; height: 43px; padding: 0 8px; border-radius: 11px; background: var(--ink); display: flex; align-items: center; justify-content: center; white-space: nowrap; }
 .nm .grad { background-image: linear-gradient(90deg, #fbffb8, #f0ff50); padding: 0 .12em; filter: drop-shadow(0 0 5px rgba(240, 255, 90, .55)); }
 .ph::after { content: ''; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 35%, rgba(255, 246, 200, .75) 50%, transparent 65%) no-repeat -420px 0 / 420px 100%; }
+#total { position: absolute; left: 881px; top: 921px; width: 160px; text-align: center; color: #2b1503; line-height: 1; text-shadow: 0 1px 0 rgba(255, 236, 190, .85); }
+#total small { display: block; font-size: 17px; letter-spacing: .02em; padding-right: 2px; }
+#total b { display: block; font-size: 58px; font-weight: 900; margin-top: 1px; }
+.in #total { animation: up .7s ease-out both; }
 .in .ph { animation: up .9s ease-out both; }
 .in .ph::after { animation: shine .9s .3s ease-out both; animation-delay: inherit; }
 @keyframes up { 0% { opacity: 0; transform: scale(.94); } 100% { opacity: 1; transform: none; } }
@@ -32,22 +36,25 @@
 <body class="stagebody">
 <div id="stage">
   <video id="loop" src="assets/bg_loop.mp4" poster="assets/bg.jpg" autoplay muted loop playsinline></video>
-  <img id="art" src="assets/champion_art.webp?v=5" alt="">
-  <video id="film" poster="assets/champion_intro.jpg?v=5" preload="auto" playsinline></video>
+  <img id="art" src="assets/champion_art.webp?v=6" alt="">
+  <video id="film" poster="assets/champion_intro.jpg?v=6" preload="auto" muted playsinline></video>
   <canvas id="fx" width="1920" height="1080"></canvas>
   <div id="app"></div>
   <div id="msg"></div>
 </div>
-<script src="config.js?v=5"></script>
-<script src="core.js?v=5"></script>
+<script src="config.js?v=6"></script>
+<script src="core.js?v=6"></script>
 <script>
 (function () {
   var FRAMES = [[263, 389, 252, 259], [1409, 391, 246, 255], [265, 727, 247, 252], [1409, 727, 247, 255]];   // 우승 이미지의 액자에 맞춘 사진 칸 [왼쪽, 위, 너비, 높이]
   var pub = TN.hashParam('p'), team = TN.hashParam('t'), app = document.getElementById('app');
   var RAIN = 9;                             // 꽃가루가 새로 떨어지는 시간(초)
-  var FILM = 'assets/champion_intro.mp4?v=5';
+  var FILM = 'assets/champion_intro.mp4?v=6';
+  // 노래 파일은 영상과 같이 시작함. 영상에서 트로피가 내려앉는 3.35초에 원곡 43초가 나오고, 비트가 다시 터지는 순간(원곡 46.2초)에 사진이 나타남
+  var DROP = 6.58;                          // 영상 시작부터 비트가 터지기까지(초)
   var STALL = 6000;                         // 영상이 이 시간(1000 = 1초) 동안 나아가지 않으면 건너뛰고 우승 화면을 보여 줌
-  var data = {}, champ, info = null, ref = null, bits = [], raf = 0;
+  var data = {}, champ, info = null, ref = null, bits = [], raf = 0, rain = 0, air = false;
+  var song = TN.music('assets/champion_song.m4a?v=6', 1, false);
   var film = document.getElementById('film'), mode = 'hold', shown = 0, fresh = false, guard = 0;
   function fail(t) { document.getElementById('msg').innerHTML = t; }
   TN.scaleStage();
@@ -57,14 +64,23 @@
   function render(animate) {
     if (mode !== 'page' || !champ || !info) { app.innerHTML = ''; confetti(false); return; }
     var ms = info.members || {};
+    // 사진이 나타나기까지 남은 시간. 영상이 조금 밀려도 노래 박자에 맞춤
+    var at = song.time(), wait = Math.max(.1, DROP - (at === null ? (film.ended ? film.duration : DROP) : at));
     app.className = '';
     app.innerHTML = TN.MEMBERS.map(function (m, i) {
       var p = ms[m] || {}, img = TN.image(p.img), f = FRAMES[i];
-      return '<div class="ph" style="left:' + f[0] + 'px;top:' + f[1] + 'px;width:' + f[2] + 'px;height:' + f[3] + 'px;animation-delay:' + (.6 + i * .2) + 's">' +
+      return '<div class="ph" style="left:' + f[0] + 'px;top:' + f[1] + 'px;width:' + f[2] + 'px;height:' + f[3] + 'px;animation-delay:' + (wait + i * .2).toFixed(2) + 's">' +
         (img ? '<img alt="" src="' + img + '">' : '<i>?</i>') + '<div class="nm"><span class="grad">' + TN.esc(p.name || '') + '</span></div></div>';
-    }).join('');
+    }).join('') + '<div id="total" style="animation-delay:' + (wait + 1.1).toFixed(2) + 's"><small>TOTAL</small><b></b></div>';
     fitAll();
-    if (animate) { void app.offsetWidth; app.className = 'in'; confetti(true); }
+    showTotal();
+    if (animate) { void app.offsetWidth; app.className = 'in'; confetti(false); rain = setTimeout(function () { confetti(true); }, wait * 1000); }
+  }
+  function showTotal() {
+    var el = document.getElementById('total');
+    if (!el || !champ) return;
+    el.hidden = !TN.isOn(data.score, 'total');
+    el.querySelector('b').textContent = TN.total(data, champ);
   }
   function fitAll() {
     app.querySelectorAll('.nm span').forEach(function (el) { TN.fit(el, 32, 12); });
@@ -77,21 +93,34 @@
 
   function watch() { clearTimeout(guard); guard = setTimeout(function () { if (mode === 'film') page(); }, STALL); }
   function hold() {
+    var mode0 = mode;
     mode = 'hold'; clearTimeout(guard);
-    film.pause(); film.className = '';
+    film.pause(); film.className = ''; song.stop(mode0 === 'page' ? 600 : 0);
     if (film.readyState) film.currentTime = 0;
     render();
   }
   function start() {
     hold();
     mode = 'film'; watch();
-    loaded.then(function () {
+    // 노래가 준비될 때까지 최대 3초 기다렸다가 같이 시작
+    var late = new Promise(function (ok) { setTimeout(ok, 3000); });
+    Promise.all([loaded, Promise.race([song.ready, late])]).then(function () {
       if (mode !== 'film') return;
-      film.muted = false;
       var p = film.play();
-      // 일반 브라우저는 소리 있는 자동 재생을 막으므로 소리 없이 다시 재생. OBS 에서는 소리가 남
-      if (p) p.catch(function (e) { if (mode === 'film' && e.name === 'NotAllowedError') { film.muted = true; film.play().catch(function () {}); } });
+      if (p) p.catch(function () {});
     });
+  }
+  function songOn() { return air && TN.isOn(data.score, 'champ'); }
+  film.addEventListener('playing', function () { if (mode === 'film' && songOn()) song.play(film.currentTime); });
+  // 관리자가 노래를 켜고 끔. 우승 화면에서 켜면 비트가 터지는 부분부터 나옴
+  var was = true;
+  function sound() {
+    var on = TN.isOn(data.score, 'champ');
+    if (on === was) return;
+    was = on;
+    if (!on) song.stop(600);
+    else if (songOn() && mode === 'film') song.play(film.currentTime, 300);
+    else if (songOn() && mode === 'page') song.play(DROP, 300);
   }
   function page() {
     mode = 'page'; fresh = true; clearTimeout(guard);
@@ -120,11 +149,12 @@
     // reveal 은 관리자가 공개를 누른 시각. 값이 바뀌면 처음부터 재생하고, 없으면 대기
     var want = champ && data.score && data.score.reveal || 0;
     if (want !== shown) { shown = want; if (want) start(); else hold(); }
+    showTotal(); sound();
   }
 
   // 금색 꽃가루
   function confetti(on) {
-    cancelAnimationFrame(raf);
+    cancelAnimationFrame(raf); clearTimeout(rain);
     var c = document.getElementById('fx').getContext('2d'), colors = ['#ffd45c', '#fff1b0', '#e89a2a', '#c77dff'], last = performance.now(), end = last + RAIN * 1000;
     c.clearRect(0, 0, 1920, 1080);
     if (!on) return;
@@ -143,7 +173,7 @@
   }
 
   // 공개한 뒤 OBS에서 이 장면으로 넘어오면 영상부터 다시 재생
-  addEventListener('obsSourceActiveChanged', function (e) { if (e.detail && e.detail.active && shown) start(); });
+  TN.onAir(function (on) { air = on; if (!on) song.stop(800); else if (shown) start(); });
   if (document.fonts) document.fonts.addEventListener('loadingdone', fitAll);
 
   var db;

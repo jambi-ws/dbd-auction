@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@1,900&family=Noto+Sans+KR:wght@900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 <title>대회 점수표</title>
 <style>
 /* 칸 위치는 배경 그림(assets/score_bg.jpg)에 맞춘 값 */
@@ -23,8 +23,8 @@
 </head>
 <body class="stagebody">
 <div id="stage"><div id="cells"></div><div id="msg"></div></div>
-<script src="config.js?v=5"></script>
-<script src="core.js?v=5"></script>
+<script src="config.js?v=6"></script>
+<script src="core.js?v=6"></script>
 <script>
 (function () {
   var pub = TN.hashParam('p'), team = TN.hashParam('t'), names = {}, data = {}, seen = null;
@@ -61,7 +61,18 @@
       now[t + 'tot'] = put(t + 'tot', TN.total(data, t));
     });
     seen = now;
+    sound();
   }
+
+  // 방송에 나갈 때마다 노래를 처음부터 재생하고, 다른 장면으로 넘어가면 서서히 끔
+  var song = TN.music('assets/score_song.mp3?v=6', .5, true), air = false, playing = false;
+  function sound() {
+    var on = air && 'score' in data && TN.isOn(data.score, 'score');
+    if (on === playing) return;
+    playing = on;
+    if (on) song.play(0, 800); else song.stop(800);
+  }
+  TN.onAir(function (on) { air = on; sound(); });
 
   if (!pub || !team) return fail('점수표 주소가 올바르지 않아요.<br>관리자 화면에서 주소를 다시 복사해 주세요.');
   if (document.fonts) document.fonts.addEventListener('loadingdone', showNames);

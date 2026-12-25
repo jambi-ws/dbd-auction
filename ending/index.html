@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1920">
+<meta name="robots" content="noindex">
+<title>방송 마무리 화면</title>
+<style>
+html, body { margin: 0; height: 100%; overflow: hidden; background: #05030f; }
+#stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; overflow: hidden; background: url(assets/bg.jpg) 0 0 / 100% 100%; }
+#loop { position: absolute; inset: 0; width: 1920px; height: 1080px; object-fit: fill; }
+/* 로고 뒤 보라색 빛. 천천히 밝아졌다 어두워짐 */
+#glow { position: absolute; left: 160px; top: 90px; width: 1600px; height: 900px; background: radial-gradient(closest-side, rgba(150, 40, 255, .6), rgba(110, 20, 230, .25) 55%, transparent); animation: glow 5s ease-in-out infinite alternate; }
+/* 로고 크기는 width 로 조절. 항상 화면 정중앙에 놓임 */
+#logo { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+#logo img { width: 1120px; filter: drop-shadow(0 14px 30px rgba(0, 0, 0, .55)); animation: float 6s ease-in-out infinite alternate; }
+#hint { position: absolute; left: 0; right: 0; bottom: 60px; text-align: center; color: #fff; font: 700 30px sans-serif; display: none; }
+.in #glow { animation: show 1.8s ease-out, glow 5s ease-in-out infinite alternate; }
+.in #logo { animation: show 1.8s ease-out; }
+@keyframes show { from { opacity: 0; } }
+@keyframes glow { from { opacity: .55; } to { opacity: 1; } }
+@keyframes float { from { transform: translateY(8px); } to { transform: translateY(-8px); } }
+</style>
+</head>
+<body>
+<div id="stage">
+  <video id="loop" src="assets/bg_loop.mp4" poster="assets/bg.jpg" autoplay muted loop playsinline></video>
+  <div id="glow"></div>
+  <div id="logo"><img src="assets/logo.png" alt="데바데 라이벌스2"></div>
+  <div id="hint">화면을 한 번 클릭하면 노래가 나와요 (OBS에서는 자동으로 나옵니다)</div>
+</div>
+<audio id="song" src="assets/higher.mp3" preload="auto"></audio>
+<script>
+(function () {
+  var stage = document.getElementById('stage'), song = document.getElementById('song'), loop = document.getElementById('loop'), hint = document.getElementById('hint');
+  song.loop = !/[?&]once=1/.test(location.search);   // 주소 끝에 ?once=1 을 붙이면 노래를 한 번만 재생
+
+  function scale() {
+    var k = Math.min(innerWidth / 1920, innerHeight / 1080);
+    stage.style.transform = 'translate(' + (innerWidth - 1920 * k) / 2 + 'px,' + (innerHeight - 1080 * k) / 2 + 'px) scale(' + k + ')';
+  }
+  // 처음부터: 로고가 서서히 나타나고 노래가 첫 부분부터 나옴
+  function start() {
+    stage.className = ''; void stage.offsetWidth; stage.className = 'in';
+    loop.play().catch(function () {});
+    song.currentTime = 0;
+    song.play().then(function () { hint.style.display = 'none'; }, function (e) {
+      if (e.name === 'NotAllowedError') hint.style.display = 'block';   // 일반 브라우저는 클릭해야 소리가 남
+    });
+  }
+  addEventListener('resize', scale);
+  addEventListener('click', function () { if (song.paused) start(); });
+  // OBS: 이 장면이 방송에 나가면 처음부터, 다른 장면으로 넘어가면 멈춤
+  addEventListener('obsSourceActiveChanged', function (e) {
+    if (e.detail && e.detail.active) start(); else song.pause();
+  });
+  scale(); start();
+})();
+</script>
+</body>
+</html>
