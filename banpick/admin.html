@@ -8,16 +8,16 @@
 <title>벤픽 관리자</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@500;600;800;900&family=Noto+Sans+KR:wght@500;600;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=10">
+<link rel="stylesheet" href="style.css?v=11">
 </head>
 <body>
 <div class="wrap" style="max-width:1200px">
   <img class="logo" src="assets/logo.png" alt="데바데 라이벌스2">
   <div id="app"><div class="glass center">불러오는 중…</div></div>
 </div>
-<script src="config.js?v=10"></script>
-<script src="data.js?v=10"></script>
-<script src="core.js?v=10"></script>
+<script src="config.js?v=11"></script>
+<script src="data.js?v=11"></script>
+<script src="core.js?v=11"></script>
 <script>
 (function () {
   var STORE = 'dbd_banpick_admin';
@@ -207,13 +207,19 @@
     else if (armed === 'reveal' + id) t = '덜 채웠어요. 그래도 공개';
     return '<button class="btn big' + (open ? ' on' : '') + '" data-act="part" data-v="' + id + '">' + t + '<small>' + n + ' / ' + size(part) + ' 기록됨</small></button>';
   }
+  function musicLine(round) {
+    var off = !!(pub.music && pub.music.off), vol = BP.musicVol(pub.music);
+    return '<div class="line"><span class="lab">벤픽 음악</span><button class="btn' + (off ? '' : ' on') + '" data-act="music">' + (off ? '꺼짐' : '켜짐') + '</button>' +
+      '<button class="btn" data-act="vol" data-v="-10" aria-label="음악 작게">−</button><b>' + vol + '%</b><button class="btn" data-act="vol" data-v="10" aria-label="음악 크게">+</button>' +
+      '<span class="sub">지금은 ' + round + '라운드 곡이에요. 경기를 고르면 그 라운드 곡으로 바뀌어요. 다시 켜면 처음부터 나와요.</span></div>';
+  }
   function publicPanel() {
     var m = current(), all = matches();
     return '<div class="glass panel"><div class="line"><span class="lab">방송 화면</span><button class="btn" data-act="copyoverlay">방송 화면 주소 복사</button>' +
       '<button class="btn" data-act="openoverlay">방송 화면 열기</button><button class="btn' + (armed === 'hideall' ? ' on' : '') + '" data-act="hideall">' +
       (armed === 'hideall' ? '한 번 더 누르면 모두 취소돼요' : '모든 경기 공개 취소') + '</button></div>' +
       '<div class="line"><span class="lab">상단 바</span><button class="btn" data-act="copybar">상단 바 주소 복사</button><button class="btn" data-act="openbar">상단 바 열기</button>' +
-      '<span class="sub">경기 중 게임 화면 위에 얹는 바예요. 바 바깥은 투명해요.</span></div>' + infoLine() +
+      '<span class="sub">경기 중 게임 화면 위에 얹는 바예요. 바 바깥은 투명해요.</span></div>' + musicLine(m.round) + infoLine() +
       '<div class="line"><span class="lab">경기 선택</span><span class="sub">누르면 방송 화면과 상단 바가 바로 그 경기로 바뀌어요. 점은 공개한 벤이에요.</span></div>' +
       [1, 2, 3].map(function (r) {
         return '<div class="chips">' + all.filter(function (x) { return x.round === r; }).map(function (x) {
@@ -313,6 +319,8 @@
       var code = (window.prompt('점수표 관리자에서 복사한 팀 정보 코드를 붙여넣으세요') || '').trim();
       if (BP.isKey(code)) { up[base + '/teams'] = code; pubUpdate(up); } else if (code) toast('코드가 올바르지 않아요. 다시 복사해 주세요.');
     }
+    if (act === 'music') { up[base + '/music/off'] = pub.music && pub.music.off ? null : true; pubUpdate(up); }
+    if (act === 'vol') { up[base + '/music/vol'] = Math.max(0, Math.min(100, BP.musicVol(pub.music) + +v)); pubUpdate(up); }
     if (act === 'air') { up[base + '/current'] = v; pubUpdate(up); }
     if (act === 'next') {
       var ids = matches().map(function (m) { return m.id; }), at = ids.indexOf(current().id);

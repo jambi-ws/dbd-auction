@@ -16,9 +16,9 @@ body { position: relative; width: 1920px; height: 1080px; overflow: hidden; }
 </head>
 <body>
 <div id="bars"></div>
-<script src="config.js?v=10"></script>
-<script src="data.js?v=10"></script>
-<script src="core.js?v=10"></script>
+<script src="config.js?v=11"></script>
+<script src="data.js?v=11"></script>
+<script src="core.js?v=11"></script>
 <script>
 // 게임 화면 위에 얹는 상단 바. 벤픽 관리자의 [경기 선택]을 따라 바뀌고, 바 바깥은 투명합니다.
 // rooms/bpp_<공개용 키> 의 current 와 bracket 만 읽습니다.
@@ -34,7 +34,7 @@ body { position: relative; width: 1920px; height: 1080px; overflow: hidden; }
   // 바꿀 때 끊기지 않게 12장을 미리 불러 둠
   BP.MATCHES.forEach(function (m) {
     var im = new Image();
-    im.alt = ''; im.src = 'assets/bars/' + m.id + '.png?v=10';
+    im.alt = ''; im.src = 'assets/bars/' + m.id + '.png?v=11';
     imgs[m.k + '-' + m.s] = im;
     box.appendChild(im);
   });

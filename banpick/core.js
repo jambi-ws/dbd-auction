@@ -174,6 +174,7 @@
 
   Object.assign(BP, {
     LISTS: LISTS, INDEX: INDEX, TYPE_NAME: TYPE_NAME,
+    musicVol: function (m) { return m && typeof m.vol === 'number' ? Math.max(0, Math.min(100, m.vol)) : 50; },
     groups: groups, matchesOf: matchesOf, PARTS: PARTS, partOpen: partOpen, partTargets: partTargets, picks: picks, usedElsewhere: usedElsewhere, applyToggle: applyToggle, progress: progress, matchBans: matchBans,
     sprite: sprite, matches: matches, esc: esc, secret: secret, hashParam: hashParam, isKey: isKey, connect: connect
   });
