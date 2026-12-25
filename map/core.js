@@ -3,7 +3,7 @@
 // 저장 구조
 //   rooms/mpa_<관리자 키> : { pub, bp }     bp = 연결한 벤픽 방송 화면의 공개용 키 (없을 수 있음)
 //   rooms/mpp_<공개용 키> : { cur: 'R1M1', bans: { B_0_1: { t0: 테마, t1: 테마 } }, bracket: { R1M1: { k, s } },
-//                             off: { 맵: true }, results: { R1M1: 맵 }, spin: { n, id } }
+//                             off: { 맵: true }, music: { off, vol }, results: { R1M1: 맵 }, spin: { n, id } }
 // 규칙 (룰북 Draft Mod): 두 팀이 벤한 테마의 맵은 같은 상대와의 두 경기 모두에서 빠지고,
 //   첫 경기에 나온 맵은 같은 상대와의 두 번째 경기에서 빠짐. 나머지 맵은 모두 같은 확률
 (function () {
@@ -54,6 +54,8 @@
     return a[0] % n;
   }
   function spinNo(r) { return (r && r.spin && r.spin.n) || 0; }
+  // 배경음악 소리 크기 0~100. 정한 적이 없으면 50
+  function musicVol(m) { var v = m && m.vol; return typeof v === 'number' && v >= 0 && v <= 100 ? v : 50; }
   function fresh() { return { cur: MR.MATCHES[0].id, spin: { n: 0 } }; }
 
   // 방 상태를 바꾸는 동작들. 서버의 최신 값에 적용됨
@@ -79,11 +81,13 @@
       r.results[id] = l[rand(l.length)].id;
       r.spin = { n: n + 1, id: id };
     },
+    musicOff: function (r, v) { r.music = r.music || {}; r.music.off = v ? true : null; },
+    musicVol: function (r, d) { r.music = r.music || {}; r.music.vol = Math.max(0, Math.min(100, musicVol(r.music) + d)); },
     clear: function (r, id) { if (r.results) r.results[id] = null; },
     reset: function (r) {
-      var n = spinNo(r), br = r.bracket || null;   // 대진은 남김
+      var n = spinNo(r), br = r.bracket || null, mu = r.music || null;   // 대진과 음악 설정은 남김
       Object.keys(r).forEach(function (k) { delete r[k]; });
-      Object.assign(r, fresh()); r.spin = { n: n }; r.bracket = br;
+      Object.assign(r, fresh()); r.spin = { n: n }; r.bracket = br; r.music = mu;
     }
   };
 
@@ -117,6 +121,6 @@
   }
 
   Object.assign(MR, { SPIN_MS: SPIN_MS, HOLD_MS: HOLD_MS, MAPS: MAPS, MAP: MAP, THEME: THEME, ACTIONS: ACTIONS, match: match, matches: matches, valid: valid, current: current,
-    partners: partners, bansOf: bansOf, result: result, why: why, pool: pool, rand: rand, spinNo: spinNo, fresh: fresh, tile: tile, sprite: sprite, esc: esc,
+    partners: partners, bansOf: bansOf, result: result, why: why, pool: pool, rand: rand, spinNo: spinNo, musicVol: musicVol, fresh: fresh, tile: tile, sprite: sprite, esc: esc,
     secret: secret, param: param, connect: connect });
 })();

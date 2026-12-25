@@ -8,7 +8,7 @@
 <title>맵 룰렛 관리자</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:ital,wght@0,600;0,800;0,900;1,600;1,800;1,900&family=Noto+Sans+KR:wght@600;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
 <style>
 body { min-height: 100vh; background: #0d0626 url(assets/bg.jpg) center/cover fixed; }
 :focus-visible { outline: 3px solid var(--y2); outline-offset: 2px; }
@@ -72,9 +72,9 @@ select, input { flex: 1; min-width: 0; background: #1a0d42; border: 1px solid va
 </head>
 <body>
 <div class="wrap" id="app"><div class="glass center">불러오는 중…</div></div>
-<script src="config.js?v=2"></script>
-<script src="data.js?v=2"></script>
-<script src="core.js?v=2"></script>
+<script src="config.js?v=3"></script>
+<script src="data.js?v=3"></script>
+<script src="core.js?v=3"></script>
 <script>
 (function () {
   var STORE = 'dbd_maproulette_admin', BP_STORE = 'dbd_banpick_admin', app = document.getElementById('app');
@@ -246,10 +246,17 @@ select, input { flex: 1; min-width: 0; background: #1a0d42; border: 1px solid va
       }).join('') + '</div>');
 
     set($('set'), '<h2>설정</h2><div class="line"><button class="btn hot" data-f="copy" data-act="copy">OBS 주소 복사</button><button class="btn" data-f="copyadmin" data-act="copyadmin">관리자 링크 복사</button>' +
-      arm('reset', 'btn', '전체 초기화', '한 번 더 누르면 벤과 결과가 모두 지워져요 (대진은 남아요)', spin) + '</div>' +
+      arm('reset', 'btn', '전체 초기화', '한 번 더 누르면 벤과 결과가 모두 지워져요 (대진과 음악 설정은 남아요)', spin) + '</div>' +
       '<div class="sub" style="margin:8px 0">OBS 브라우저 소스에 너비 1920, 높이 1080으로 넣어 주세요. 관리자 링크는 룰렛을 조종할 사람에게만 보내세요.</div>' +
-      '<div class="line"><span class="sub">벤픽 연결: ' + (bp ? '연결됨' : '연결 안 됨') + '</span><input id="bplink" data-f="bplink" autocomplete="off" placeholder="' + (bp ? '다른 벤픽방으로 바꾸려면 주소를 붙여넣으세요' : '벤픽 관리자 주소나 방송 화면 주소를 붙여넣으세요') + '" aria-label="벤픽 주소"><button class="btn" data-f="link" data-act="link">연결</button></div>');
+      musicLine() + '<div class="line"><span class="sub">벤픽 연결: ' + (bp ? '연결됨' : '연결 안 됨') + '</span><input id="bplink" data-f="bplink" autocomplete="off" placeholder="' + (bp ? '다른 벤픽방으로 바꾸려면 주소를 붙여넣으세요' : '벤픽 관리자 주소나 방송 화면 주소를 붙여넣으세요') + '" aria-label="벤픽 주소"><button class="btn" data-f="link" data-act="link">연결</button></div>');
     if (foc && !(document.activeElement && document.activeElement.getAttribute('data-f') === foc)) { var el = document.querySelector('[data-f="' + foc + '"]'); if (el) el.focus({ preventScroll: true }); }
+  }
+
+  function musicLine() {
+    var off = !!(room.music && room.music.off), vol = MR.musicVol(room.music);
+    return '<div class="line" style="margin-bottom:12px"><span>배경음악</span><button class="btn' + (off ? '' : ' hot') + '" data-f="music" data-act="music" aria-pressed="' + !off + '">' + (off ? '꺼짐' : '켜짐') + '</button>' +
+      '<button class="btn" data-f="vol-" data-act="vol" data-v="-10" aria-label="음악 작게"' + (vol ? '' : ' disabled') + '>−</button><b>' + vol + '%</b><button class="btn" data-f="vol+" data-act="vol" data-v="10" aria-label="음악 크게"' + (vol < 100 ? '' : ' disabled') + '>+</button>' +
+      '<span class="sub">OBS에서 룰렛 화면이 방송에 나가는 동안만 나와요. 이 화면의 미리보기에서는 소리가 나지 않아요.</span></div>';
   }
 
   function url(h) { return location.href.split('#')[0].split('?')[0].replace(/[^\/]*$/, '') + h; }
@@ -289,6 +296,8 @@ select, input { flex: 1; min-width: 0; background: #1a0d42; border: 1px solid va
     if (act === 'clear' && twice()) run('clear', m.id);
     if (act === 'off') run('off', v, !(room.off && room.off[v]));
     if (act === 'allOn') run('allOn');
+    if (act === 'music') run('musicOff', !(room.music && room.music.off));
+    if (act === 'vol') run('musicVol', +v);
     if (act === 'reset' && twice()) run('reset');
     if (act === 'copy') copy(url('overlay.html#p=' + pub), 'OBS 주소를 복사했어요');
     if (act === 'copyadmin') copy(url('admin.html#a=' + key), '관리자 링크를 복사했어요');
