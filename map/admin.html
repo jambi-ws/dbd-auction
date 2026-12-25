@@ -8,7 +8,7 @@
 <title>맵 룰렛 관리자</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:ital,wght@0,600;0,800;0,900;1,600;1,800;1,900&family=Noto+Sans+KR:wght@600;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 <style>
 body { min-height: 100vh; background: #0d0626 url(assets/bg.jpg) center/cover fixed; }
 :focus-visible { outline: 3px solid var(--y2); outline-offset: 2px; }
@@ -72,14 +72,14 @@ select, input { flex: 1; min-width: 0; background: #1a0d42; border: 1px solid va
 </head>
 <body>
 <div class="wrap" id="app"><div class="glass center">불러오는 중…</div></div>
-<script src="config.js?v=4"></script>
-<script src="data.js?v=4"></script>
-<script src="core.js?v=4"></script>
+<script src="config.js?v=5"></script>
+<script src="data.js?v=5"></script>
+<script src="core.js?v=5"></script>
 <script>
 (function () {
   var STORE = 'dbd_maproulette_admin', BP_STORE = 'dbd_banpick_admin', app = document.getElementById('app');
   var db, key = MR.param(location.hash, 'a') || saved(STORE), pub, bp = null, bpData = null, bpRef = null, room = null, online = false;
-  var armed = null, armTimer, busy = 0, busyTimer, names = MR.TEAMS.slice(), nameKey = null, nameRefs = [];
+  var armed = null, armTimer, busy = 0, busyTimer, keep = 0, keepTimer, mine = null, names = MR.TEAMS.slice(), nameKey = null, nameRefs = [];
 
   function saved(k) { try { var v = localStorage.getItem(k); return /^[0-9a-f]{30}$/.test(v) ? v : null; } catch (e) { return null; } }
   function $(id) { return document.getElementById(id); }
@@ -90,6 +90,8 @@ select, input { flex: 1; min-width: 0; background: #1a0d42; border: 1px solid va
     setTimeout(function () { el.remove(); }, 2600);
   }
   window.addEventListener('hashchange', function () { location.reload(); });
+  // 벤픽 관리자를 나중에 열었어도 이 화면으로 돌아오면 연결됨
+  window.addEventListener('focus', function () { if (pub) checkBanpick(); });
 
   MR.connect().then(function (d) { db = d; if (key) open(); else first(); })
     .catch(function () { note('서버에 연결하지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.'); });
@@ -113,18 +115,20 @@ select, input { flex: 1; min-width: 0; background: #1a0d42; border: 1px solid va
       try { localStorage.setItem(STORE, key); } catch (e) {}
       if (location.hash !== '#a=' + key) history.replaceState(null, '', '#a=' + key);
       skeleton();
-      db.ref('.info/connected').on('value', function (s) { online = !!s.val(); net(); followBracket(); });
+      db.ref('.info/connected').on('value', function (s) { online = !!s.val(); net(); follow(); });
       db.ref('rooms/mpp_' + pub).on('value', function (s) {
         var prev = room;
         room = s.val();
-        followBracket();
         if (prev && room && MR.spinNo(room) > MR.spinNo(prev)) {
+          keep = Date.now() + MR.SPIN_MS + MR.KEEP_MS; clearTimeout(keepTimer); keepTimer = setTimeout(follow, MR.SPIN_MS + MR.KEEP_MS + 20);
           busy = Date.now() + MR.SPIN_MS + MR.HOLD_MS; clearTimeout(busyTimer);
           busyTimer = setTimeout(function () { busy = 0; render(); }, MR.SPIN_MS + MR.HOLD_MS);
         }
+        follow();
         render();
       });
-      if (v.bp) link(v.bp); else fromBanpick(saved(BP_STORE), true);
+      if (v.bp) link(v.bp);
+      checkBanpick();
     }).catch(function () { note('서버에서 읽지 못했어요. 새로고침해 주세요.'); });
   }
 
@@ -135,11 +139,16 @@ select, input { flex: 1; min-width: 0; background: #1a0d42; border: 1px solid va
       if (s.val()) saveLink(s.val()); else if (!quiet) toast('그 주소의 벤픽방을 찾을 수 없어요.');
     }).catch(function () { if (!quiet) toast('벤픽방을 읽지 못했어요.'); });
   }
+  // 이 브라우저에서 쓰는 벤픽방. 연결된 방이 없으면 바로 연결하고, 다른 방이 연결돼 있으면 알려 줌
+  function checkBanpick() {
+    var k = saved(BP_STORE);
+    if (k) db.ref('rooms/bpa_' + k + '/pub').once('value').then(function (s) { mine = s.val(); if (mine && !bp) saveLink(mine); render(); }).catch(function () {});
+  }
   function saveLink(p) { db.ref('rooms/mpa_' + key + '/bp').set(p).catch(function () {}); link(p); }
   function link(p) {
     if (bpRef) bpRef.off();
     bp = p; bpData = null; bpRef = db.ref('rooms/bpp_' + p);
-    bpRef.on('value', function (s) { bpData = s.val() || {}; linkNames(bpData.teams); followBracket(); render(); });
+    bpRef.on('value', function (s) { bpData = s.val() || {}; linkNames(bpData.teams); follow(); render(); });
   }
   // 팀 이름은 점수표 관리자에 적은 것을 따라감
   function linkNames(k) {
@@ -152,30 +161,14 @@ select, input { flex: 1; min-width: 0; background: #1a0d42; border: 1px solid va
       return ref;
     });
   }
-  // 벤픽에서 정한 대진을 그대로 따라감
-  function bpBracket() {
-    var out = {}, b = (bpData && bpData.bracket) || {};
-    if (bpData) MR.MATCHES.forEach(function (x) { out[x.id] = MR.valid(b[x.id]) ? b[x.id] : { k: x.k, s: x.s }; });
-    return out;
+  // 벤픽에서 고른 경기, 대진, 공개한 맵 벤을 따라감. 추첨이 도는 동안과 멈춘 직후에는 기다렸다가 한 번에 반영
+  function follow() {
+    if (!room || !online || !bpData || keep > Date.now()) return;
+    if (MR.follow(JSON.parse(JSON.stringify(room)), bpData, bp)) run('follow', bpData, bp);
   }
-  function followBracket() {
-    if (!room || !online) return;
-    var b = bpBracket(), diff = {}, n = 0;
-    MR.MATCHES.forEach(function (x) {
-      var v = b[x.id], m = MR.match(room, x.id);
-      if (MR.valid(v) && (v.k !== m.k || v.s !== m.s)) { diff[x.id] = { k: v.k, s: v.s }; n++; }
-    });
-    if (n) run('bracket', diff);
-  }
-  function one(v) { var x = v && v.theme; x = x && (typeof x === 'string' ? x : x[Object.keys(x)[0]]); return MR.THEME[x] ? x : ''; }
-  // 두 팀이 벤픽에서 공개한 맵 벤. 한 팀만 공개했을 수도 있고, 같은 상대와의 다른 경기에서 공개한 벤도 똑같이 적용됨
+  // 지금 경기의 두 팀이 벤픽에서 공개한 맵 벤. 한 팀만 공개했을 수도 있음
   function revealed(m) {
-    var ms = (bpData && bpData.matches) || {}, out = { k: '', s: '' };
-    MR.partners(room, m).concat([m]).forEach(function (x) {
-      var v = ms[x.id];
-      if (!v) return;
-      [['k', x.k], ['s', x.s]].forEach(function (y) { var t = one(v[y[0]]); if (t) out[y[1] === m.k ? 'k' : 's'] = t; });
-    });
+    var v = bpData ? MR.revealed(room, bpData, m) : {}, out = { k: v['t' + m.k] || '', s: v['t' + m.s] || '' };
     return out.k || out.s ? out : null;
   }
   function differs(p, b) { return !!p && ((p.k && p.k !== b.k) || (p.s && p.s !== b.s)); }
@@ -191,7 +184,7 @@ select, input { flex: 1; min-width: 0; background: #1a0d42; border: 1px solid va
 
   function skeleton() {
     app.innerHTML = '<div class="top"><img src="assets/logo.png" alt=""><h1>맵 룰렛 관리자</h1><span class="net" id="net"></span></div>' +
-      '<div class="glass box"><h2>1. 경기 선택</h2><div class="games" id="games"></div></div>' +
+      '<div class="glass box"><h2>1. 경기 선택</h2><div class="line" id="follow" style="margin-bottom:10px"></div><div class="games" id="games"></div></div>' +
       '<div class="two"><div class="glass box" id="ctl"></div><div class="glass box pvbox"><h2>방송 화면 미리보기</h2><div class="pv"><iframe title="방송 화면 미리보기" src="overlay.html#p=' + pub + '&mute=1" tabindex="-1"></iframe></div></div></div>' +
       '<div class="glass box" id="list"></div>' +
       '<div class="glass box" id="set"></div>';
@@ -221,16 +214,20 @@ select, input { flex: 1; min-width: 0; background: #1a0d42; border: 1px solid va
         '</span><span class="r">' + (r ? MR.esc(r.name) : '추첨 전') + '</span></button>';
     }).join(''));
 
-    var fixed = MR.valid(bpBracket()[m.id]);
+    var fixed = !!bpData;
     function side(s) {
       return '<div class="tb ' + s + '-bg">' + '<label>' + (s === 'k' ? '살인마 팀' : '생존자 팀') + ' <select data-f="t' + s + '" data-team="' + s + '"' + (spin || fixed ? ' disabled' : '') + '>' +
         names.map(function (n, i) { return '<option value="' + i + '"' + (m[s] === i ? ' selected' : '') + '>' + MR.esc(n) + '</option>'; }).join('') + '</select></label><label>테마 벤 <select data-f="b' + s + '" data-ban="' + s + '"' + dis + '><option value="">없음</option>' +
         MR.THEMES.map(function (t) { return '<option value="' + t[0] + '"' + (b[s] === t[0] ? ' selected' : '') + '>' + t[1] + ' (맵 ' + t[2].length + '개)</option>'; }).join('') + '</select></label></div>';
     }
-    var same = p && !differs(p, b), from = !bp ? '아래 설정에서 벤픽방을 연결하면 공개된 벤을 불러올 수 있어요.' :
+    var same = p && !differs(p, b), off2 = bpData && MR.bpCur(bpData) !== m.id, from = !bp ? '아래 설정에서 벤픽방을 연결하면 공개된 벤이 바로 들어와요.' :
       !p ? '벤픽에서 아직 이 경기의 맵 벤을 공개하지 않았어요.' : same ? '벤픽에서 공개된 벤과 같아요.' : '벤픽에서 공개된 벤: ' + '생존자 팀 ' + shownText(p.s) + ', 살인마 팀 ' + shownText(p.k);
+    set($('follow'), '<span class="sub">' + (!bp ? '벤픽이 연결되지 않아 경기를 직접 골라야 해요. 맨 아래 설정에서 연결할 수 있어요.' :
+      off2 ? '벤픽에서는 ' + MR.bpCur(bpData) + '이 선택돼 있어요. 벤픽에서 경기를 바꾸면 다시 따라가요.' : '벤픽에서 고른 경기를 실시간으로 따라가요. 여기서 직접 고를 수도 있어요.') + '</span>' +
+      (bpData && (off2 || (p && !same)) ? '<button class="btn" data-f="resync" data-act="resync"' + dis + '>벤픽과 똑같이 맞추기</button>' : '') +
+      (bp && mine && mine !== bp ? '<span class="net bad">이 브라우저에서 쓰는 벤픽과 다른 벤픽방에 연결돼 있어요</span><button class="btn" data-f="mine" data-act="mine"' + dis + '>이 브라우저의 벤픽으로 연결</button>' : ''));
     set($('ctl'), '<h2>2. 대진과 테마 벤 확인</h2>' + side('s') + side('k') + (fixed ? '<div class="sub" style="margin-bottom:8px">대진은 벤픽 관리자에서 정한 대로 따라가요. 바꾸려면 벤픽 관리자에서 바꿔 주세요.</div>' : '') +
-      '<div class="line"><button class="btn" data-f="import" data-act="import"' + (p && !same && !spin ? '' : ' disabled') + '>벤픽에서 불러오기</button><span class="sub">' + from + '</span></div>' +
+      '<div class="sub" id="from">' + from + '</div>' +
       '<h2 style="margin-top:16px">3. 추첨</h2>' +
       (spin || !n ? '<button class="go" disabled>' + (spin ? '추첨 중…' : '추첨할 맵이 없어요') + '</button>' : arm('spin', 'go', (win ? '다시 추첨' : '추첨 시작') + ' (' + n + '개 중 1개)', warn(m))) +
       '<div class="res">' + m.id + ' 결과: ' + (win ? '<b>' + MR.esc(win.name) + '</b> (' + win.themeName + ')' : spin ? '추첨 중' : '아직 없음') + '</div>' +
@@ -246,7 +243,7 @@ select, input { flex: 1; min-width: 0; background: #1a0d42; border: 1px solid va
       }).join('') + '</div>');
 
     set($('set'), '<h2>설정</h2><div class="line"><button class="btn hot" data-f="copy" data-act="copy">OBS 주소 복사</button><button class="btn" data-f="copyadmin" data-act="copyadmin">관리자 링크 복사</button>' +
-      arm('reset', 'btn', '전체 초기화', '한 번 더 누르면 벤과 결과가 모두 지워져요 (대진과 음악 설정은 남아요)', spin) + '</div>' +
+      arm('reset', 'btn', '전체 초기화', '한 번 더 누르면 벤과 결과가 모두 지워져요 (벤픽에서 공개 중인 벤은 다시 들어와요)', spin) + '</div>' +
       '<div class="sub" style="margin:8px 0">OBS 브라우저 소스에 너비 1920, 높이 1080으로 넣어 주세요. 관리자 링크는 룰렛을 조종할 사람에게만 보내세요.</div>' +
       musicLine() + '<div class="line"><span class="sub">벤픽 연결: ' + (bp ? '연결됨' : '연결 안 됨') + '</span><input id="bplink" data-f="bplink" autocomplete="off" placeholder="' + (bp ? '다른 벤픽방으로 바꾸려면 주소를 붙여넣으세요' : '벤픽 관리자 주소나 방송 화면 주소를 붙여넣으세요') + '" aria-label="벤픽 주소"><button class="btn" data-f="link" data-act="link">연결</button></div>');
     if (foc && !(document.activeElement && document.activeElement.getAttribute('data-f') === foc)) { var el = document.querySelector('[data-f="' + foc + '"]'); if (el) el.focus({ preventScroll: true }); }
@@ -291,8 +288,9 @@ select, input { flex: 1; min-width: 0; background: #1a0d42; border: 1px solid va
       return false;
     }
     if (act === 'select') run('select', v);
-    if (act === 'import') { var p = revealed(m); if (p) run('bans', m.id, p.k || MR.bansOf(room, m).k, p.s || MR.bansOf(room, m).s); }
-    if (act === 'spin' && (!warn(m) || twice())) run('spin', m.id, MR.spinNo(room));
+    if (act === 'resync' && bpData) run('resync', bpData, bp);
+    if (act === 'mine' && mine) saveLink(mine);
+    if (act === 'spin' && (!warn(m) || twice())) run('spin', m.id, MR.spinNo(room), bpData, bp);
     if (act === 'clear' && twice()) run('clear', m.id);
     if (act === 'off') run('off', v, !(room.off && room.off[v]));
     if (act === 'allOn') run('allOn');

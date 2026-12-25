@@ -42,12 +42,12 @@
   put('img', '맵 그림', 2, '불러오는 중');
   img.onload = function () { put('img', '맵 그림', 1); };
   img.onerror = function () { put('img', '맵 그림', 0, '못 불러옴'); };
-  img.src = 'assets/maps.webp?v=4';
+  img.src = 'assets/maps.webp?v=5';
   var v = document.getElementById('v'), vt = 0;
   put('vid', '배경 영상', 2, '불러오는 중');
   v.onerror = function () { put('vid', '배경 영상', 0, '재생 못 함 ' + (v.error ? v.error.code + ' ' + v.error.message : '')); };
   v.ontimeupdate = function () { if (v.currentTime > .3 && !vt) { vt = 1; put('vid', '배경 영상', 1); } };
-  v.src = 'assets/bg_loop.mp4?v=4';
+  v.src = 'assets/bg_loop.mp4?v=5';
   var pl = v.play(); if (pl) pl.catch(function (e) { put('vid', '배경 영상', 0, e.message); });
 
   function script(id, name, src, next) {
@@ -58,7 +58,7 @@
     s.onerror = function () { put(id, name, 0, '못 불러옴'); };
     document.head.appendChild(s);
   }
-  script('js', '룰렛 파일', 'config.js?v=4', function () {
+  script('js', '룰렛 파일', 'config.js?v=5', function () {
     var base = 'https://www.gstatic.com/firebasejs/10.12.2/';
     script('fb1', '서버 연결 프로그램 1', base + 'firebase-app-compat.js', function () {
       script('fb2', '서버 연결 프로그램 2', base + 'firebase-database-compat.js', function () {

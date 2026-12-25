@@ -7,7 +7,7 @@
 <title>맵 룰렛 방송 화면</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:ital,wght@0,800;0,900;1,800;1,900&family=Noto+Sans+KR:wght@800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 <style>
 body { width: 1920px; height: 1080px; overflow: hidden; position: relative; background: #0d0626 url(assets/bg.jpg) 0 0 / 1920px 1080px; }
 #bg { position: absolute; inset: 0; width: 1920px; height: 1080px; object-fit: cover; }
@@ -64,10 +64,10 @@ body { width: 1920px; height: 1080px; overflow: hidden; position: relative; back
 </script>
 <video id="bg" src="assets/bg_loop.mp4" poster="assets/bg.jpg" autoplay muted loop playsinline></video>
 <div id="app"></div>
-<script src="config.js?v=4"></script>
-<script src="data.js?v=4"></script>
-<script src="core.js?v=4"></script>
-<script src="music.js?v=4"></script>
+<script src="config.js?v=5"></script>
+<script src="data.js?v=5"></script>
+<script src="core.js?v=5"></script>
+<script src="music.js?v=5"></script>
 <script>
 (function () {
   var N = 46;            // 멈출 때까지 지나가는 맵 수
@@ -75,6 +75,7 @@ body { width: 1920px; height: 1080px; overflow: hidden; position: relative; back
   var BAN_MS = 3000;     // 벤된 테마의 맵 그림이 바뀌는 간격
   var CARDS = 7, HALF = 3;
   var app = document.getElementById('app'), key = MR.param(location.hash, 'p'), mute = /[#&]mute=1/.test(location.hash);
+  var raw = null, bp = null, bpKey = null, bpRef = null, hold = 0, holdTimer;   // 룰렛 방, 벤픽 방송 값, 벤픽 반영을 미루는 시각
   var room = null, ac = null, cards = [], ids = '', pool = [];
   // 릴: seq[i] = i번째 카드의 맵, pos = 가운데에 온 카드 번호(소수), mode = 'idle' | 'spin' | 'done'
   var seq = {}, pos = 0, mode = 'idle', spin = null, last = 0, near = 0;
@@ -93,9 +94,27 @@ body { width: 1920px; height: 1080px; overflow: hidden; position: relative; back
   var music = mute ? null : MRMusic();
 
   MR.connect().then(function (db) {
-    db.ref('rooms/mpp_' + key).on('value', function (s) { app.style.visibility = ''; update(s.val() || MR.fresh()); }, function () { app.style.visibility = ''; fail('서버에서 읽지 못했어요.'); });
+    db.ref('rooms/mpp_' + key).on('value', function (s) { app.style.visibility = ''; receive(db, s.val() || MR.fresh()); }, function () { app.style.visibility = ''; fail('서버에서 읽지 못했어요.'); });
   }).catch(function () { app.style.visibility = ''; fail('서버에 연결하지 못했어요. 새로고침해 주세요.'); });
 
+  function receive(db, next) {
+    if (raw && MR.spinNo(next) > MR.spinNo(raw)) {
+      hold = Date.now() + MR.SPIN_MS + MR.KEEP_MS; clearTimeout(holdTimer); holdTimer = setTimeout(refresh, MR.SPIN_MS + MR.KEEP_MS + 20);
+    }
+    raw = next;
+    if (raw.bp && raw.bp !== bpKey) {
+      if (bpRef) bpRef.off();
+      bpKey = raw.bp; bp = null; bpRef = db.ref('rooms/bpp_' + bpKey);
+      bpRef.on('value', function (s) { bp = s.val() || {}; refresh(); }, function () {});
+    }
+    refresh();
+  }
+  // 벤픽에서 고른 경기와 공개한 맵 벤을 바로 반영 (관리자 화면이 닫혀 있어도 됨). 추첨 중에는 결과를 다 보여 준 뒤 반영
+  function refresh() {
+    var r = JSON.parse(JSON.stringify(raw));
+    if (bp && hold <= Date.now()) MR.follow(r, bp, bpKey);
+    update(r);
+  }
   function update(next) {
     booted();
     var prev = room;
