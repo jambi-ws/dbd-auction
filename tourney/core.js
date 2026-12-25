@@ -100,8 +100,10 @@
   // 일반 브라우저로 열었을 때 창 크기에 맞춤. OBS 1920x1080 에서는 1배
   function scaleStage() {
     var stage = document.getElementById('stage');
+    // OBS 는 소스 크기가 1920x1080 이라 맞출 필요가 없음. 창 크기를 0 으로 알려 주는 경우 화면이 사라지지 않게 원래 크기로 둠
+    var obs = window.obsstudio || / OBS\//.test(navigator.userAgent);
     function run() {
-      var s = Math.min(innerWidth / 1920, innerHeight / 1080);
+      var s = obs || !innerWidth || !innerHeight ? 1 : Math.min(innerWidth / 1920, innerHeight / 1080);
       stage.style.transform = s === 1 ? '' : 'translate(' + (innerWidth - 1920 * s) / 2 + 'px,' + (innerHeight - 1080 * s) / 2 + 'px) scale(' + s + ')';
     }
     run(); addEventListener('resize', run);

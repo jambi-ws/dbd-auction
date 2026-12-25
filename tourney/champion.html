@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@1,900&family=Noto+Sans+KR:wght@900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="style.css?v=7">
 <title>우승 화면</title>
 <style>
 /* 아래부터: 움직이는 배경(#loop), 우승 이미지(#art, 사용자 디자인), 공개 영상(#film), 꽃가루(#fx), 사진(#app) */
@@ -36,25 +36,25 @@
 <body class="stagebody">
 <div id="stage">
   <video id="loop" src="assets/bg_loop.mp4" poster="assets/bg.jpg" autoplay muted loop playsinline></video>
-  <img id="art" src="assets/champion_art.webp?v=6" alt="">
-  <video id="film" poster="assets/champion_intro.jpg?v=6" preload="auto" muted playsinline></video>
+  <img id="art" src="assets/champion_art.webp?v=7" alt="">
+  <video id="film" poster="assets/champion_intro.jpg?v=7" preload="auto" muted playsinline></video>
   <canvas id="fx" width="1920" height="1080"></canvas>
   <div id="app"></div>
   <div id="msg"></div>
 </div>
-<script src="config.js?v=6"></script>
-<script src="core.js?v=6"></script>
+<script src="config.js?v=7"></script>
+<script src="core.js?v=7"></script>
 <script>
 (function () {
   var FRAMES = [[263, 389, 252, 259], [1409, 391, 246, 255], [265, 727, 247, 252], [1409, 727, 247, 255]];   // 우승 이미지의 액자에 맞춘 사진 칸 [왼쪽, 위, 너비, 높이]
   var pub = TN.hashParam('p'), team = TN.hashParam('t'), app = document.getElementById('app');
   var RAIN = 9;                             // 꽃가루가 새로 떨어지는 시간(초)
-  var FILM = 'assets/champion_intro.mp4?v=6';
+  var FILM = 'assets/champion_intro.mp4?v=7';
   // 노래 파일은 영상과 같이 시작함. 영상에서 트로피가 내려앉는 3.35초에 원곡 43초가 나오고, 비트가 다시 터지는 순간(원곡 46.2초)에 사진이 나타남
   var DROP = 6.58;                          // 영상 시작부터 비트가 터지기까지(초)
   var STALL = 6000;                         // 영상이 이 시간(1000 = 1초) 동안 나아가지 않으면 건너뛰고 우승 화면을 보여 줌
   var data = {}, champ, info = null, ref = null, bits = [], raf = 0, rain = 0, air = false;
-  var song = TN.music('assets/champion_song.m4a?v=6', 1, false);
+  var song = TN.music('assets/champion_song.m4a?v=7', 1, false);
   var film = document.getElementById('film'), mode = 'hold', shown = 0, fresh = false, guard = 0;
   function fail(t) { document.getElementById('msg').innerHTML = t; }
   TN.scaleStage();

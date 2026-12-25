@@ -10,7 +10,7 @@ button { cursor: pointer; border: 0; background: none; padding: 0; }
 .k-bg { background: var(--kill); }
 .s-bg { background: var(--surv); }
 /* 방송 화면 공통: 1920x1080 고정 무대 */
-.stagebody { overflow: hidden; background: #0a0420; }
+.stagebody { width: 1920px; height: 1080px; overflow: hidden; background: #0a0420; }
 #stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; transform-origin: 0 0; background: #0a0420; }
 #msg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 34px; text-align: center; line-height: 1.6; background: rgba(10, 4, 32, .8); }
 #msg:empty { display: none; }

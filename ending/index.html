@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex">
 <title>방송 마무리 화면</title>
 <style>
-html, body { margin: 0; height: 100%; overflow: hidden; background: #05030f; }
+html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: #05030f; }
 #stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; overflow: hidden; background: url(assets/bg.jpg) 0 0 / 100% 100%; }
 #loop { position: absolute; inset: 0; width: 1920px; height: 1080px; object-fit: fill; }
 /* 로고 뒤 보라색 빛. 천천히 밝아졌다 어두워짐 */
@@ -35,9 +35,11 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #05030f; }
   var stage = document.getElementById('stage'), song = document.getElementById('song'), loop = document.getElementById('loop'), hint = document.getElementById('hint');
   song.loop = !/[?&]once=1/.test(location.search);   // 주소 끝에 ?once=1 을 붙이면 노래를 한 번만 재생
 
+  // OBS 는 소스 크기가 1920x1080 이라 맞출 필요가 없음. 창 크기를 0 으로 알려 주는 경우 화면이 사라지지 않게 원래 크기로 둠
+  var obs = window.obsstudio || / OBS\//.test(navigator.userAgent);
   function scale() {
-    var k = Math.min(innerWidth / 1920, innerHeight / 1080);
-    stage.style.transform = 'translate(' + (innerWidth - 1920 * k) / 2 + 'px,' + (innerHeight - 1080 * k) / 2 + 'px) scale(' + k + ')';
+    var k = obs || !innerWidth || !innerHeight ? 1 : Math.min(innerWidth / 1920, innerHeight / 1080);
+    stage.style.transform = k === 1 ? '' : 'translate(' + (innerWidth - 1920 * k) / 2 + 'px,' + (innerHeight - 1080 * k) / 2 + 'px) scale(' + k + ')';
   }
   // 처음부터: 로고가 서서히 나타나고 노래가 첫 부분부터 나옴
   function start() {
